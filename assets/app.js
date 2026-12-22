@@ -52,6 +52,7 @@
   var calloutEl = document.querySelector('.drag-callout');
   var calloutDismissed = false;
   var CLASS_LABEL = { cat: '猫', dog: '狗', car: '汽车', person: '行人' };
+  var lensState = { hover: null, focus: null };
 
   function fmt(n, digits) { return Number(n).toFixed(digits); }
   function pct(n, digits) { return (Number(n) * 100).toFixed(digits) + '%'; }
@@ -224,6 +225,50 @@
 
   /* ------------------------------------------------------- scoreboard */
 
+  function paintConfidenceLens() {
+    var strip = $('confidenceStrip');
+    if (!strip) { return; }
+    var lens = lensState.hover || lensState.focus;
+    if (lens) {
+      strip.setAttribute('data-lens', lens);
+    } else {
+      strip.removeAttribute('data-lens');
+    }
+    Object.keys(confBars).forEach(function (id) {
+      var bar = confBars[id];
+      var row = bar.closest('.conf-row');
+      bar.classList.toggle('is-lens-match',
+        !!lens && !!row && row.classList.contains('is-current') && bar.getAttribute('data-lens') === lens);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.count-card[data-lens]'), function (card) {
+      card.classList.toggle('is-lens-on', card.getAttribute('data-lens') === lens);
+    });
+  }
+
+  function bindConfidenceLens() {
+    Array.prototype.forEach.call(document.querySelectorAll('.count-card[data-lens]'), function (card) {
+      var lens = card.getAttribute('data-lens');
+      card.addEventListener('mouseenter', function () {
+        lensState.hover = lens;
+        paintConfidenceLens();
+      });
+      card.addEventListener('mouseleave', function () {
+        if (lensState.hover === lens) { lensState.hover = null; }
+        paintConfidenceLens();
+      });
+      card.addEventListener('focus', function () {
+        if (!lensState.hover) {
+          lensState.focus = lens;
+          paintConfidenceLens();
+        }
+      });
+      card.addEventListener('blur', function () {
+        if (lensState.focus === lens) { lensState.focus = null; }
+        paintConfidenceLens();
+      });
+    });
+  }
+
   function syncScore(res) {
     var a = res.activeClassResult;
     var allKept = 0;
@@ -240,6 +285,9 @@
     $('tpCard').setAttribute('data-active', res.active.hit ? 'true' : 'false');
     $('fpCard').setAttribute('data-active', res.active.hit ? 'false' : 'true');
     $('fnCard').setAttribute('data-active', res.active.hit ? 'false' : 'true');
+    $('tpCard').setAttribute('aria-label', 'TP ' + a.tp + '，命中且被采纳；悬停或聚焦可高亮置信度分布中的对应条');
+    $('fpCard').setAttribute('aria-label', 'FP ' + a.fp + '，已采纳但未命中；悬停或聚焦可高亮置信度分布中的对应条');
+    $('fnCard').setAttribute('aria-label', 'FN ' + a.fn + '，漏检；悬停或聚焦可高亮未采纳命中和未匹配 GT');
 
     var all = [];
     res.classes.forEach(function (c) {
@@ -258,9 +306,45 @@
       bar.classList.toggle('is-miss', !p.hit);
       bar.classList.toggle('is-dim', !p.adopted);
       bar.classList.toggle('is-active', p.active);
+      var lens = p.adopted && p.hit ? 'tp' : p.adopted ? 'fp' : p.hit ? 'fn' : '';
+      if (lens) {
+        bar.setAttribute('data-lens', lens);
+      } else {
+        bar.removeAttribute('data-lens');
+      }
       bar.title = (CLASS_LABEL[p.cls] || p.cls) + ' #' + p.id + ' · 置信度 ' + p.score +
-        ' · IoU ' + fmt(p.iou, 3) + ' · ' + (p.hit ? 'TP' : 'FP') + (p.adopted ? ' · 采纳' : ' · 未采纳');
+        ' · IoU ' + fmt(p.iou, 3) + ' · ' +
+        (p.adopted ? (p.hit ? 'TP · 已采纳命中' : 'FP · 已采纳未命中') : (p.hit ? '未采纳命中' : '未采纳未命中'));
     });
+
+    var hits = 0;
+    a.predictions.forEach(function (p) { if (p.hit) { hits += 1; } });
+    var unadoptedHits = hits - a.tp;
+    var unadoptedMiss = a.predictions.length - a.kept - unadoptedHits;
+    var unmatchedGt = a.gtCount - hits;
+    setText('ledgerTpP', 'TP ' + a.tp);
+    setText('ledgerFpP', 'FP ' + a.fp);
+    setText('ledgerUnhit', '未采纳命中 ' + unadoptedHits);
+    setText('ledgerUnmiss', '未采纳未命中 ' + unadoptedMiss);
+    setText('ledgerTpG', 'TP ' + a.tp);
+    setText('ledgerFn', 'FN ' + a.fn);
+    setText('ledgerFnBreak', '（未采纳命中 ' + unadoptedHits + ' + 未匹配 GT ' + unmatchedGt + '）');
+    var predTag = document.querySelector('#confPredictionLedger .ledger-tag');
+    var gtTag = document.querySelector('#confGtLedger .ledger-tag');
+    if (predTag) { predTag.textContent = a.label + '预测 ' + a.predictions.length; }
+    if (gtTag) { gtTag.textContent = a.label + ' GT ' + a.gtCount; }
+    var ledger = $('confLedger');
+    if (ledger) {
+      ledger.setAttribute('aria-label',
+        a.label + '类预测 ' + a.predictions.length + ' 条 = TP ' + a.tp + ' + FP ' + a.fp +
+        ' + 未采纳命中 ' + unadoptedHits + ' + 未采纳未命中 ' + unadoptedMiss +
+        '；' + a.label + '类 GT ' + a.gtCount + ' 个 = TP ' + a.tp + ' + FN ' + a.fn +
+        '（未采纳命中 ' + unadoptedHits + ' + 未匹配 GT ' + unmatchedGt + '）');
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.conf-row'), function (row) {
+      row.classList.toggle('is-current', row.getAttribute('data-class') === a.key);
+    });
+    paintConfidenceLens();
 
     var line = $('confThresholdLine');
     if (line) {
@@ -363,14 +447,25 @@
     var cross = $('prCrosshair');
     cross.style.left = px.toFixed(3) + '%';
     cross.style.bottom = ((wp.precision * 100)).toFixed(3) + '%';
-    cross.setAttribute('data-edge', wp.recall > 0.72 ? 'right' : 'left');
-    $('crosshairLabel').textContent = 'P ' + fmt(wp.precision, 3) + ' · R ' + fmt(wp.recall, 3);
+    // Keep the wider four-class label inside the plot on narrow screens too:
+    // centre it over the crosshair in the middle of the axis, right-align at
+    // the right edge, left-align near the left edge.
+    cross.setAttribute('data-edge', wp.recall >= 0.25 && wp.recall <= 0.65
+      ? 'center'
+      : (wp.recall > 0.65 ? 'right' : 'left'));
+    $('crosshairLabel').textContent = 'P ' + fmt(wp.precision, 3) + ' · R ' + fmt(wp.recall, 3) + ' · c ' + res.conf;
 
     setText('apValue', fmt(active.ap, 3), true);
     setText('prCaption', 'VOC 全点插值 · 积分至观测到的最大召回', false);
+    $('prWorkpoint').textContent = active.kept > 0
+      ? '准星 ← 04 ' + active.label + '轨采纳集：TP ' + active.tp + ' + FP ' + active.fp + ' = ' + active.kept +
+        ' 条 → P ' + active.tp + '/' + active.kept + '=' + fmt(wp.precision, 3) +
+        '，R ' + active.tp + '/' + active.gtCount + '=' + fmt(wp.recall, 3)
+      : '准星 ← 04 ' + active.label + '轨：c=' + res.conf + ' 没有采纳预测，工作点未定义；AP 面积仍照常积分';
     $('prChart').setAttribute('aria-label',
       '四类 PR 曲线；当前猫类 AP ' + fmt(active.ap, 3) + '，工作点 Precision ' +
-      fmt(wp.precision, 3) + '、Recall ' + fmt(wp.recall, 3));
+      fmt(wp.precision, 3) + '、Recall ' + fmt(wp.recall, 3) +
+      '，来自 04 猫类采纳集，置信度门槛 c=' + res.conf);
     $('tabAp').textContent = fmt(active.ap, 3);
   }
 
@@ -459,9 +554,11 @@
       return 'IoU ' + ni + ' 跌破 τ=' + fmt(b.tau, 2) + '：TP→FP，猫出现漏检 FN，成绩单、PR/AP 与 mAP 随之重算。';
     }
     if (cause === 'conf') {
-      return '置信度门槛 c ' + a.conf + '→' + b.conf + '：P ' + fmt(a.activeClassResult.precision, 3) +
-        '→' + fmt(b.activeClassResult.precision, 3) + '、R ' + fmt(a.activeClassResult.recall, 3) +
-        '→' + fmt(b.activeClassResult.recall, 3) + '；PR 准星移动，AP 不变。';
+      var ac = a.activeClassResult;
+      var bc = b.activeClassResult;
+      return '置信度门槛 c ' + a.conf + '→' + b.conf + '：猫采纳 ' + ac.kept + '→' + bc.kept +
+        ' 条，TP ' + ac.tp + '→' + bc.tp + '，FP ' + ac.fp + '→' + bc.fp +
+        '；PR 准星移动，AP ' + fmt(ac.ap, 3) + ' 不变。';
     }
     if (cause === 'tau') {
       return 'τ ' + fmt(a.tau, 2) + '→' + fmt(b.tau, 2) + '：TP ' + a.activeClassResult.tp +
@@ -831,6 +928,7 @@
   function boot() {
     buildConfidenceStrip();
     buildMapBars();
+    bindConfidenceLens();
     setStage(1);
     render('init', { silent: true });
     positionMapAverage();

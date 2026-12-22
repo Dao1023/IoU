@@ -72,7 +72,7 @@
     <text x="654" y="222" class="mono micro">03 / ACCOUNT</text>
     <text x="640" y="275" class="serif card-title">三本账</text>
     <text x="640" y="305" class="mono formula">TP · FP · FN</text>
-    <text x="640" y="334" class="sans note">一对一匹配，每类 3 个真值。</text>
+    <text x="640" y="334" class="sans note">一对一匹配，每类 30 个真值。</text>
   </g>
   <!-- 04 scorecard -->
   <g>
