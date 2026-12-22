@@ -1,241 +1,331 @@
 /* =========================================================================
-   CV METRICS LAB — pure metric functions
+   指标推导台 — pure metric derivation engine
    No DOM access. Works in the browser (window.CVMetrics) and in Node
    (require('./assets/metrics.js')).
 
-   Coordinate system for the IoU lab: 0–100 on both axes, canvas area 10,000.
+   One state, one chain: evaluate({pred, tau, conf}) derives the overlap
+   ledger, the per-class TP/FP/FN working point, the all-point interpolated
+   PR curve, AP and mAP from the same (gt, pred, tau, conf) inputs.
+
+   Coordinate system: 0–100 on both axes.
    ========================================================================= */
 (function (root) {
   'use strict';
 
-  var CANVAS_AREA = 10000;
-  var TOTAL_GT = 12;
-
-  /* 17 predictions, sorted by confidence (descending).
-     hit = 1 means the prediction matches a ground-truth box at IoU >= 0.5
-     (the fixed classroom dataset used by the threshold lab). */
-  var PREDICTIONS = [
-    { score: 97, hit: 1 },
-    { score: 94, hit: 1 },
-    { score: 90, hit: 0 },
-    { score: 88, hit: 1 },
-    { score: 84, hit: 1 },
-    { score: 79, hit: 0 },
-    { score: 75, hit: 1 },
-    { score: 71, hit: 1 },
-    { score: 67, hit: 0 },
-    { score: 62, hit: 1 },
-    { score: 58, hit: 1 },
-    { score: 53, hit: 0 },
-    { score: 47, hit: 1 },
-    { score: 41, hit: 1 },
-    { score: 36, hit: 0 },
-    { score: 29, hit: 1 },
-    { score: 18, hit: 1 }
-  ].map(function (p, i) {
-    return { id: i + 1, score: p.score, hit: !!p.hit };
-  });
+  /* Four classes, in scoreboard order. */
+  var CLASSES = [
+    { key: 'cat', label: '猫', en: 'cat', short: '猫' },
+    { key: 'dog', label: '狗', en: 'dog', short: '狗' },
+    { key: 'car', label: '汽车', en: 'car', short: '车' },
+    { key: 'person', label: '行人', en: 'person', short: '人' }
+  ];
 
   var GT_DEFAULT = { x: 20, y: 20, w: 40, h: 40 };
   var PRED_DEFAULT = { x: 24, y: 28, w: 40, h: 40 };
 
-  var PRESETS = [
-    { id: 'perfect', label: '完美命中', pred: { x: 20, y: 20, w: 40, h: 40 } },
-    { id: 'offset', label: '差一点', pred: { x: 24, y: 28, w: 40, h: 40 } },
-    { id: 'large', label: '框太大', pred: { x: 8, y: 8, w: 64, h: 64 } },
-    { id: 'small', label: '框太小', pred: { x: 32, y: 32, w: 16, h: 16 } },
-    { id: 'miss', label: '完全错过', pred: { x: 66, y: 66, w: 28, h: 28 } }
+  var GT_PER_CLASS = 3;
+  var GT_COUNT = 12;
+
+  /* 17 predictions: class, confidence score, static IoU. Exactly one is
+     "active" (id 3, cat, score 84) — its IoU always comes from the live
+     overlap between GT_DEFAULT and the draggable pred box. */
+  var PREDICTIONS = [
+    { id: 1, cls: 'cat', score: 96, iou: 0.91 },
+    { id: 2, cls: 'cat', score: 88, iou: 0.38 },
+    { id: 3, cls: 'cat', score: 84, iou: null, active: true, label: '活预测' },
+    { id: 4, cls: 'cat', score: 73, iou: 0.68 },
+    { id: 5, cls: 'cat', score: 58, iou: 0.42 },
+    { id: 6, cls: 'dog', score: 94, iou: 0.43 },
+    { id: 7, cls: 'dog', score: 86, iou: 0.84 },
+    { id: 8, cls: 'dog', score: 77, iou: 0.72 },
+    { id: 9, cls: 'dog', score: 69, iou: 0.57 },
+    { id: 10, cls: 'car', score: 92, iou: 0.71 },
+    { id: 11, cls: 'car', score: 85, iou: 0.86 },
+    { id: 12, cls: 'car', score: 74, iou: 0.44 },
+    { id: 13, cls: 'car', score: 61, iou: 0.59 },
+    { id: 14, cls: 'person', score: 90, iou: 0.74 },
+    { id: 15, cls: 'person', score: 81, iou: 0.42 },
+    { id: 16, cls: 'person', score: 72, iou: 0.61 },
+    { id: 17, cls: 'person', score: 60, iou: 0.39 }
   ];
 
-  var AP_BY_CLASS = [
-    { key: 'cat', label: '猫', en: 'cat', ap: 0.91 },
-    { key: 'dog', label: '狗', en: 'dog', ap: 0.74 },
-    { key: 'car', label: '汽车', en: 'car', ap: 0.86 },
-    { key: 'person', label: '行人', en: 'person', ap: 0.69 }
+  var PRESETS = [
+    { id: 'perfect', label: '完美重合', pred: { x: 20, y: 20, w: 40, h: 40 } },
+    { id: 'slight', label: '差一点', pred: { x: 24, y: 28, w: 40, h: 40 } },
+    { id: 'large', label: '框太大', pred: { x: 8, y: 8, w: 64, h: 64 } },
+    { id: 'small', label: '框太小', pred: { x: 32, y: 32, w: 16, h: 16 } },
+    { id: 'missed', label: '擦肩而过', pred: { x: 35, y: 30, w: 40, h: 40 } }
   ];
+
+  var TAU_DEFAULT = 0.5;
+  var TAU_MIN = 0.3;
+  var TAU_MAX = 0.9;
+  var CONF_DEFAULT = 65;
+  var CONF_MIN = 0;
+  var CONF_MAX = 100;
+
+  /* iou >= tau is the hit gate; a small tolerance keeps an exactly-equal
+     ratio (e.g. 1280/1920 vs tau 2/3) from flipping to FP on float noise. */
+  var HIT_EPS = 1e-9;
 
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
   }
 
+  function toNumberOr(value, fallback) {
+    if (value === null || value === undefined || value === '') { return fallback; }
+    var n = Number(value);
+    return Number.isFinite(n) ? n : fallback;
+  }
+
+  function normalizeTau(value) {
+    if (value === null || value === undefined || value === '') { return TAU_DEFAULT; }
+    var n = Number(value);
+    if (!Number.isFinite(n)) { return TAU_DEFAULT; }
+    return clamp(n, TAU_MIN, TAU_MAX);
+  }
+
+  function normalizeConf(value) {
+    if (value === null || value === undefined || value === '') { return CONF_DEFAULT; }
+    var n = Number(value);
+    if (!Number.isFinite(n)) { return CONF_DEFAULT; }
+    return clamp(n, CONF_MIN, CONF_MAX);
+  }
+
+  function normalizePred(pred) {
+    var src = (pred && typeof pred === 'object') ? pred : {};
+    return {
+      x: toNumberOr(src.x, PRED_DEFAULT.x),
+      y: toNumberOr(src.y, PRED_DEFAULT.y),
+      w: toNumberOr(src.w, PRED_DEFAULT.w),
+      h: toNumberOr(src.h, PRED_DEFAULT.h)
+    };
+  }
+
   function rectArea(rect) {
-    return Math.max(0, rect.w) * Math.max(0, rect.h);
+    return Math.max(0, Number(rect && rect.w) || 0) * Math.max(0, Number(rect && rect.h) || 0);
   }
 
   function intersectionArea(a, b) {
-    var w = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
-    var h = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+    var aw = Math.max(0, Number(a.w) || 0);
+    var ah = Math.max(0, Number(a.h) || 0);
+    var bw = Math.max(0, Number(b.w) || 0);
+    var bh = Math.max(0, Number(b.h) || 0);
+    var w = Math.max(0, Math.min(a.x + aw, b.x + bw) - Math.max(a.x, b.x));
+    var h = Math.max(0, Math.min(a.y + ah, b.y + bh) - Math.max(a.y, b.y));
     return w * h;
   }
 
-  function unionArea(a, b) {
-    return rectArea(a) + rectArea(b) - intersectionArea(a, b);
-  }
-
-  /* Single-box classroom model: TP/FP/FN are measured by AREA, not by count. */
-  function computeIoU(gt, pred) {
-    var inter = intersectionArea(gt, pred);
-    var gtArea = rectArea(gt);
-    var predArea = rectArea(pred);
+  /* The area ledger: gtArea, predArea, inter, union, iou, predOnly, gtOnly
+     and the same IoU as a 0–100 percent. Always finite, never negative. */
+  function computeOverlap(gt, pred) {
+    var g = gt || GT_DEFAULT;
+    var p = pred || PRED_DEFAULT;
+    var gtArea = rectArea(g);
+    var predArea = rectArea(p);
+    var inter = intersectionArea(g, p);
     var union = gtArea + predArea - inter;
     var iou = union > 0 ? inter / union : 0;
-    var precision = predArea > 0 ? inter / predArea : 0;
-    var recall = gtArea > 0 ? inter / gtArea : 0;
-    var f1 = precision + recall > 0
-      ? (2 * precision * recall) / (precision + recall)
-      : 0;
-    var dice = gtArea + predArea > 0
-      ? (2 * inter) / (gtArea + predArea)
-      : 0;
-
     return {
-      inter: inter,
-      union: union,
       gtArea: gtArea,
       predArea: predArea,
+      inter: inter,
+      union: union,
       iou: iou,
-      precision: precision,
-      recall: recall,
-      f1: f1,
-      dice: dice,
-      tp: inter,
-      fp: Math.max(0, predArea - inter),
-      fn: Math.max(0, gtArea - inter),
-      tn: Math.max(0, CANVAS_AREA - union)
+      predOnly: predArea - inter,
+      gtOnly: gtArea - inter,
+      iouPercent: iou * 100
     };
   }
 
-  function evaluateIou(iou, threshold) {
-    var pass = iou >= threshold;
-    return {
-      pass: pass,
-      verdict: pass ? 'TP' : 'FP',
-      text: 'IoU ' + iou.toFixed(2) + (pass ? ' ≥ ' : ' < ') +
-        Number(threshold).toFixed(2) + ' → 判为 ' + (pass ? 'TP' : 'FP')
-    };
-  }
-
-  /* Threshold lab. `threshold` is 0–100, compared with integer confidence
-     scores. Predictions with score >= threshold are adopted. */
-  function computeAtThreshold(threshold) {
-    var t = clamp(Number(threshold) || 0, 0, 100);
-    var k = 0;
-    var tp = 0;
-    var fp = 0;
-    var predictions = PREDICTIONS.map(function (p) {
-      var adopted = p.score >= t;
-      if (adopted) {
-        k += 1;
-        if (p.hit) { tp += 1; } else { fp += 1; }
-      }
-      return {
-        id: p.id,
-        score: p.score,
-        hit: p.hit,
-        adopted: adopted
-      };
-    });
-    var fn = TOTAL_GT - tp;
-    var precision = k > 0 ? tp / k : 0;
-    var recall = TOTAL_GT > 0 ? tp / TOTAL_GT : 0;
-    var f1 = precision + recall > 0
-      ? (2 * precision * recall) / (precision + recall)
-      : 0;
-
-    return {
-      threshold: t,
-      k: k,
-      total: PREDICTIONS.length,
-      tp: tp,
-      fp: fp,
-      fn: fn,
-      precision: precision,
-      recall: recall,
-      f1: f1,
-      predictions: predictions
-    };
-  }
-
-  /* Raw prefix points plus the all-point-interpolated PR curve.
-     AP = Σ (Rₙ − Rₙ₋₁) · P_interp(Rₙ). */
-  function prCurve(predictions) {
-    var preds = predictions || PREDICTIONS;
-    var tp = 0;
-    var fp = 0;
-    var raw = preds.map(function (p) {
-      if (p.hit) { tp += 1; } else { fp += 1; }
-      return {
-        id: p.id,
-        score: p.score,
-        hit: !!p.hit,
-        tp: tp,
-        fp: fp,
-        recall: tp / TOTAL_GT,
-        precision: tp + fp > 0 ? tp / (tp + fp) : 0
-      };
+  /* All-point interpolated PR curve.
+     raw   — one point after every prediction (score desc, id asc).
+     curve — (0, max precision) then one point per unique recall > 0, with
+             precision = max precision at any recall >= r.
+     ap    — area under that envelope, integrated only up to max recall. */
+  function buildCurve(raw) {
+    var maxPrecision = 0;
+    raw.forEach(function (point) {
+      if (point.precision > maxPrecision) { maxPrecision = point.precision; }
     });
 
     var recalls = [];
     raw.forEach(function (point) {
-      if (recalls.indexOf(point.recall) === -1) { recalls.push(point.recall); }
+      if (point.recall <= 0) { return; }
+      var seen = false;
+      for (var i = 0; i < recalls.length; i += 1) {
+        if (Math.abs(recalls[i] - point.recall) <= 1e-12) { seen = true; break; }
+      }
+      if (!seen) { recalls.push(point.recall); }
     });
     recalls.sort(function (a, b) { return a - b; });
 
-    var maxPrecision = raw.reduce(function (m, point) {
-      return Math.max(m, point.precision);
-    }, 0);
-
     var curve = [{ recall: 0, precision: maxPrecision }];
     recalls.forEach(function (r) {
-      if (r <= 0) { return; }
       var envelope = 0;
       raw.forEach(function (point) {
-        if (point.recall >= r - 1e-9) {
-          envelope = Math.max(envelope, point.precision);
+        if (point.recall >= r - 1e-12 && point.precision > envelope) {
+          envelope = point.precision;
         }
       });
       curve.push({ recall: r, precision: envelope });
     });
+    return curve;
+  }
 
+  function areaUnderCurve(curve) {
     var ap = 0;
     for (var i = 1; i < curve.length; i += 1) {
       ap += (curve[i].recall - curve[i - 1].recall) * curve[i].precision;
     }
-
-    return { raw: raw, curve: curve, ap: ap };
+    return ap;
   }
 
-  function computeAP(predictions) {
-    return prCurve(predictions).ap;
+  function findActive() {
+    for (var i = 0; i < PREDICTIONS.length; i += 1) {
+      if (PREDICTIONS[i].active) { return PREDICTIONS[i]; }
+    }
+    return null;
   }
 
-  function computeMAP(classes) {
-    var rows = classes || AP_BY_CLASS;
-    if (!rows.length) { return 0; }
-    var sum = rows.reduce(function (acc, row) { return acc + row.ap; }, 0);
-    return sum / rows.length;
+  function evaluate(options) {
+    var opts = options || {};
+    var tau = normalizeTau(opts.tau);
+    var conf = normalizeConf(opts.conf);
+    var pred = normalizePred(opts.pred);
+    var overlap = computeOverlap(GT_DEFAULT, pred);
+    var activeDef = findActive();
+
+    var classes = CLASSES.map(function (cls) {
+      var rows = PREDICTIONS.filter(function (p) { return p.cls === cls.key; }).map(function (p) {
+        var iou = p.active ? overlap.iou : p.iou;
+        return {
+          id: p.id,
+          score: p.score,
+          iou: iou,
+          hit: iou + HIT_EPS >= tau,
+          adopted: p.score >= conf,
+          cls: p.cls,
+          active: !!p.active
+        };
+      });
+      rows.sort(function (a, b) { return b.score - a.score || a.id - b.id; });
+
+      var tpAll = 0;
+      var fpAll = 0;
+      var raw = rows.map(function (p) {
+        if (p.hit) { tpAll += 1; } else { fpAll += 1; }
+        return {
+          id: p.id,
+          score: p.score,
+          hit: p.hit,
+          tp: tpAll,
+          fp: fpAll,
+          recall: tpAll / GT_PER_CLASS,
+          precision: tpAll + fpAll > 0 ? tpAll / (tpAll + fpAll) : 0
+        };
+      });
+
+      var curve = buildCurve(raw);
+      var ap = areaUnderCurve(curve);
+
+      var kept = 0;
+      var tp = 0;
+      var fp = 0;
+      rows.forEach(function (p) {
+        if (p.adopted) {
+          kept += 1;
+          if (p.hit) { tp += 1; } else { fp += 1; }
+        }
+      });
+      var fn = GT_PER_CLASS - tp;
+      var precision = kept > 0 ? tp / kept : 0;
+      var recall = GT_PER_CLASS > 0 ? tp / GT_PER_CLASS : 0;
+      var f1 = precision + recall > 0
+        ? (2 * precision * recall) / (precision + recall)
+        : 0;
+      var workingPoint = {
+        recall: recall,
+        precision: precision,
+        f1: f1,
+        tp: tp,
+        fp: fp,
+        fn: fn,
+        kept: kept,
+        conf: conf
+      };
+
+      return {
+        key: cls.key,
+        label: cls.label,
+        en: cls.en,
+        short: cls.short,
+        gtCount: GT_PER_CLASS,
+        predictions: rows,
+        raw: raw,
+        curve: curve,
+        ap: ap,
+        tp: tp,
+        fp: fp,
+        fn: fn,
+        kept: kept,
+        precision: precision,
+        recall: recall,
+        f1: f1,
+        workingPoint: workingPoint
+      };
+    });
+
+    var activeClassResult = null;
+    for (var i = 0; i < classes.length; i += 1) {
+      if (classes[i].key === activeDef.cls) { activeClassResult = classes[i]; break; }
+    }
+
+    var activeRow = null;
+    for (var j = 0; j < activeClassResult.predictions.length; j += 1) {
+      if (activeClassResult.predictions[j].id === activeDef.id) {
+        activeRow = activeClassResult.predictions[j];
+        break;
+      }
+    }
+
+    var map = 0;
+    classes.forEach(function (c) { map += c.ap; });
+    map = classes.length ? map / classes.length : 0;
+
+    return {
+      overlap: overlap,
+      tau: tau,
+      conf: conf,
+      activeId: activeDef.id,
+      activeClass: activeDef.cls,
+      active: {
+        id: activeDef.id,
+        score: activeDef.score,
+        iou: overlap.iou,
+        cls: activeDef.cls,
+        hit: activeRow.hit,
+        adopted: activeRow.adopted
+      },
+      classes: classes,
+      activeClassResult: activeClassResult,
+      map: map,
+      gt: GT_DEFAULT,
+      pred: pred
+    };
   }
 
   var api = {
-    CANVAS_AREA: CANVAS_AREA,
-    TOTAL_GT: TOTAL_GT,
+    CLASSES: CLASSES,
     PREDICTIONS: PREDICTIONS,
     GT_DEFAULT: GT_DEFAULT,
     PRED_DEFAULT: PRED_DEFAULT,
     PRESETS: PRESETS,
-    AP_BY_CLASS: AP_BY_CLASS,
+    GT_COUNT: GT_COUNT,
+    GT_PER_CLASS: GT_PER_CLASS,
     clamp: clamp,
-    rectArea: rectArea,
-    intersectionArea: intersectionArea,
-    unionArea: unionArea,
-    computeIoU: computeIoU,
-    evaluateIou: evaluateIou,
-    computeAtThreshold: computeAtThreshold,
-    computePR: computeAtThreshold,
-    prAtThreshold: computeAtThreshold,
-    computeAP: computeAP,
-    computeMAP: computeMAP,
-    prCurve: prCurve
+    computeOverlap: computeOverlap,
+    evaluate: evaluate
   };
 
   root.CVMetrics = api;
