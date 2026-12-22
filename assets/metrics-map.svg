@@ -1,188 +1,163 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-labelledby="map-title map-desc" font-family="'Microsoft YaHei', 'PingFang SC', sans-serif" fill="#15171c">
-  <title id="map-title">CV METRICS LAB · 指标关系图：从 IoU 到 mAP</title>
-  <desc id="map-desc">一条目标检测指标流水线：IoU → 阈值 → TP / FP / FN → Precision / Recall → F1 → PR 曲线 → AP → mAP。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-labelledby="mapTitle mapDesc" fill="#17231E">
+  <title id="mapTitle">指标推导台 · 从 IoU 到 mAP 的关系图</title>
+  <desc id="mapDesc">一条指标推导链：IoU → τ 阈值 → TP / FP / FN → Precision / Recall → F1 → PR 曲线 → AP → mAP。AP 是 PR 曲线下的面积，置信度门槛 c 只移动工作点，不改变 AP。</desc>
   <defs>
-    <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
-      <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#15171c" stroke-opacity="0.07" stroke-width="1"/>
+    <pattern id="minorGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#17231E" stroke-opacity="0.045" stroke-width="1"/>
     </pattern>
+    <pattern id="majorGrid" width="120" height="120" patternUnits="userSpaceOnUse">
+      <path d="M120 0H0V120" fill="none" stroke="#17231E" stroke-opacity="0.09" stroke-width="1"/>
+    </pattern>
+    <filter id="cardShadow" x="-10%" y="-10%" width="130%" height="140%">
+      <feDropShadow dx="5" dy="7" stdDeviation="0" flood-color="#17231E" flood-opacity="0.10"/>
+    </filter>
+    <marker id="arrowInk" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10Z" fill="#17231E"/>
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10Z" fill="#2F7D6D"/>
+    </marker>
+    <style>
+      .serif { font-family: 'Instrument Serif', Georgia, 'Songti SC', 'SimSun', serif; }
+      .sans { font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; }
+      .mono { font-family: 'DM Mono', 'Cascadia Mono', Consolas, monospace; letter-spacing: .04em; }
+      .kicker { font-size: 12px; letter-spacing: .18em; fill: #2F7D6D; }
+      .micro { font-size: 11px; letter-spacing: .08em; fill: #17231E; opacity: .62; }
+      .card-title { font-size: 26px; font-weight: 600; fill: #17231E; }
+      .formula { font-size: 14px; fill: #2F7D6D; }
+      .note { font-size: 12px; fill: #17231E; opacity: .68; }
+    </style>
   </defs>
-  <style>
-    text { font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; }
-    .tab { font-variant-numeric: tabular-nums; }
-  </style>
 
-  <!-- paper -->
-  <rect width="1200" height="800" fill="#f6f3ea"/>
-  <rect width="1200" height="800" fill="url(#grid)"/>
-  <rect x="24" y="24" width="1152" height="752" rx="30" fill="none" stroke="#15171c" stroke-opacity="0.18" stroke-width="1.5"/>
+  <rect width="1200" height="800" fill="#F2EEE4"/>
+  <rect width="1200" height="800" fill="url(#minorGrid)"/>
+  <rect width="1200" height="800" fill="url(#majorGrid)"/>
+  <rect x="28" y="28" width="1144" height="744" fill="none" stroke="#17231E" stroke-opacity=".28" stroke-width="1"/>
 
-  <!-- masthead -->
-  <rect x="56" y="34" width="28" height="6" rx="3" fill="#d9ff43"/>
-  <text x="96" y="44" font-size="13" font-weight="700" letter-spacing="3">CV METRICS LAB · 计算机视觉指标图鉴</text>
-  <text x="1144" y="44" text-anchor="end" font-size="13" font-weight="700" letter-spacing="3" fill-opacity="0.55">04 / 05 · RELATION MAP</text>
-  <text x="56" y="110" font-size="50" font-weight="800">从 IoU 到 mAP：一张指标关系图</text>
-  <text x="56" y="145" font-size="17" fill-opacity="0.70">六个指标，一条流水线。看清谁决定谁，就不用把它们背成一团乱麻。</text>
-  <text x="1144" y="145" text-anchor="end" font-size="14" font-weight="700">按箭头读 →</text>
-  <line x1="56" y1="168" x2="1144" y2="168" stroke="#15171c" stroke-opacity="0.25" stroke-width="1.5"/>
+  <!-- Header -->
+  <text x="64" y="66" class="mono kicker">METRIC DERIVATION DESK · 指标推导台</text>
+  <text x="64" y="117" class="serif" font-size="48" font-weight="600">从一只框，到一张成绩单。</text>
+  <text x="64" y="145" class="sans" font-size="15" fill="#2F7D6D">一条推导链 · 八个环节 · 一次拖拽</text>
+  <text x="1136" y="70" text-anchor="end" class="mono micro">01 — 08 / ONE STATE</text>
+  <line x1="64" y1="168" x2="1136" y2="168" stroke="#17231E" stroke-opacity=".35" stroke-width="1"/>
+  <circle cx="1140" cy="145" r="3" fill="#C8553D"/>
+  <circle cx="1152" cy="145" r="3" fill="#C99A2E"/>
 
+  <!-- Row 1: 01-04 -->
   <!-- 01 IoU -->
-  <g id="node-01">
-    <rect x="60" y="196" width="250" height="214" rx="20" fill="#15171c" fill-opacity="0.12"/>
-    <rect x="56" y="190" width="250" height="214" rx="20" fill="#15171c" stroke="#15171c" stroke-width="2"/>
-    <text x="78" y="224" font-size="12" font-weight="700" letter-spacing="2" fill="#d9ff43">01 · 起点</text>
-    <text x="78" y="272" font-size="42" font-weight="800" fill="#f6f3ea">IoU</text>
-    <text x="168" y="270" font-size="20" font-weight="600" fill="#d9ff43">交并比</text>
-    <text x="78" y="302" font-size="17" fill="#f6f3ea" fill-opacity="0.90">两个框，有多重合？</text>
-    <rect x="76" y="316" width="210" height="42" rx="10" fill="#d9ff43"/>
-    <text x="181" y="343" text-anchor="middle" font-size="17" font-weight="700" fill="#15171c">IoU = 交集面积 ÷ 并集面积</text>
-    <text x="78" y="388" font-size="12" fill="#f6f3ea" fill-opacity="0.68">0 — 1 · 越大越重合</text>
+  <g>
+    <rect x="69" y="196" width="248" height="174" rx="3" fill="#17231E" opacity=".10"/>
+    <rect x="64" y="190" width="248" height="174" rx="3" fill="#FBF7EC" stroke="#17231E" stroke-width="1.3"/>
+    <rect x="80" y="206" width="4" height="38" fill="#C99A2E"/>
+    <text x="94" y="222" class="mono micro">01 / GEOMETRY</text>
+    <text x="80" y="275" class="serif card-title">框的重叠</text>
+    <text x="80" y="305" class="mono formula">IoU = 交集 ÷ 并集</text>
+    <text x="80" y="334" class="sans note">拖动一只预测框，看两个框有多重合。</text>
+  </g>
+  <!-- 02 tau -->
+  <g>
+    <rect x="349" y="196" width="248" height="174" rx="3" fill="#17231E" opacity=".10"/>
+    <rect x="344" y="190" width="248" height="174" rx="3" fill="#FBF7EC" stroke="#17231E" stroke-width="1.3"/>
+    <rect x="360" y="206" width="4" height="38" fill="#2F7D6D"/>
+    <text x="374" y="222" class="mono micro">02 / THRESHOLD</text>
+    <text x="360" y="275" class="serif card-title">匹配裁决</text>
+    <text x="360" y="305" class="mono formula">IoU ≥ τ → TP</text>
+    <text x="360" y="334" class="sans note">τ 决定「多像才算命中」，默认 0.50。</text>
+  </g>
+  <!-- 03 ledger -->
+  <g>
+    <rect x="629" y="196" width="248" height="174" rx="3" fill="#17231E" opacity=".10"/>
+    <rect x="624" y="190" width="248" height="174" rx="3" fill="#FBF7EC" stroke="#17231E" stroke-width="1.3"/>
+    <rect x="640" y="206" width="4" height="38" fill="#C8553D"/>
+    <text x="654" y="222" class="mono micro">03 / ACCOUNT</text>
+    <text x="640" y="275" class="serif card-title">三本账</text>
+    <text x="640" y="305" class="mono formula">TP · FP · FN</text>
+    <text x="640" y="334" class="sans note">一对一匹配，每类 3 个真值。</text>
+  </g>
+  <!-- 04 scorecard -->
+  <g>
+    <rect x="909" y="196" width="248" height="174" rx="3" fill="#17231E" opacity=".10"/>
+    <rect x="904" y="190" width="248" height="174" rx="3" fill="#FBF7EC" stroke="#17231E" stroke-width="1.3"/>
+    <rect x="920" y="206" width="4" height="38" fill="#2F7D6D"/>
+    <text x="934" y="222" class="mono micro">04 / SCORECARD</text>
+    <text x="920" y="275" class="serif card-title">P / R</text>
+    <text x="920" y="303" class="mono formula">P = TP/(TP+FP)</text>
+    <text x="920" y="323" class="mono formula">R = TP/(TP+FN)</text>
+    <text x="920" y="344" class="sans note">c 只移动工作点，不改变 AP。</text>
   </g>
 
-  <!-- 01 → 02 -->
-  <g fill="#15171c">
-    <line x1="306" y1="297" x2="323" y2="297" stroke="#15171c" stroke-width="3"/>
-    <polygon points="323,290 334,297 323,304"/>
-  </g>
+  <!-- Row 1 arrows -->
+  <line x1="314" y1="270" x2="340" y2="270" stroke="#17231E" stroke-width="1.4" marker-end="url(#arrowInk)"/>
+  <line x1="594" y1="270" x2="620" y2="270" stroke="#17231E" stroke-width="1.4" marker-end="url(#arrowInk)"/>
+  <line x1="874" y1="270" x2="900" y2="270" stroke="#17231E" stroke-width="1.4" marker-end="url(#arrowInk)"/>
 
-  <!-- 02 阈值 -->
-  <g id="node-02">
-    <rect x="338" y="196" width="250" height="214" rx="20" fill="#15171c" fill-opacity="0.12"/>
-    <rect x="334" y="190" width="250" height="214" rx="20" fill="#fffdf5" stroke="#15171c" stroke-width="2"/>
-    <text x="356" y="224" font-size="12" font-weight="700" letter-spacing="2" fill-opacity="0.55">02 · 定门槛</text>
-    <text x="356" y="271" font-size="38" font-weight="800">阈值</text>
-    <text x="356" y="300" font-size="16" fill-opacity="0.70">多像才算「对」？</text>
-    <rect x="354" y="310" width="210" height="64" rx="10" fill="#15171c"/>
-    <text x="459" y="337" text-anchor="middle" font-size="17" font-weight="700" fill="#d9ff43">IoU ≥ 阈值 → 判为 TP</text>
-    <text x="459" y="360" text-anchor="middle" font-size="16" fill="#f6f3ea">IoU &lt; 阈值 → 判为 FP</text>
-    <text x="356" y="394" font-size="12" fill-opacity="0.60">常用阈值 0.50</text>
-  </g>
+  <!-- Connector to row 2 -->
+  <path d="M1028 368 L1028 414" fill="none" stroke="#2F7D6D" stroke-width="1.5" marker-end="url(#arrowTeal)"/>
+  <text x="1040" y="396" class="mono micro" fill="#2F7D6D">同一份状态，继续</text>
 
-  <!-- 02 → 03 -->
-  <g fill="#15171c">
-    <line x1="584" y1="297" x2="601" y2="297" stroke="#15171c" stroke-width="3"/>
-    <polygon points="601,290 612,297 601,304"/>
-  </g>
-
-  <!-- 03 TP / FP / FN -->
-  <g id="node-03">
-    <rect x="616" y="196" width="250" height="214" rx="20" fill="#15171c" fill-opacity="0.12"/>
-    <rect x="612" y="190" width="250" height="214" rx="20" fill="#fffdf5" stroke="#15171c" stroke-width="2"/>
-    <text x="634" y="224" font-size="12" font-weight="700" letter-spacing="2" fill-opacity="0.55">03 · 三条账</text>
-    <text x="634" y="258" font-size="28" font-weight="800">TP / FP / FN</text>
-    <text x="634" y="281" font-size="13" fill-opacity="0.65">每条预测，只有一种下场</text>
-    <rect x="630" y="290" width="214" height="30" rx="8" fill="#16a34a"/>
-    <text x="642" y="310" font-size="15" font-weight="700" fill="#ffffff">TP · 命中（报对了）</text>
-    <rect x="630" y="326" width="214" height="30" rx="8" fill="#f97316"/>
-    <text x="642" y="346" font-size="15" font-weight="700" fill="#15171c">FP · 多报（报错了）</text>
-    <rect x="630" y="362" width="214" height="30" rx="8" fill="#4f6bed"/>
-    <text x="642" y="382" font-size="15" font-weight="700" fill="#ffffff">FN · 漏报（没找到）</text>
-  </g>
-
-  <!-- 03 → 04 -->
-  <g fill="#15171c">
-    <line x1="862" y1="297" x2="879" y2="297" stroke="#15171c" stroke-width="3"/>
-    <polygon points="879,290 890,297 879,304"/>
-  </g>
-
-  <!-- 04 Precision / Recall -->
-  <g id="node-04">
-    <rect x="894" y="196" width="250" height="214" rx="20" fill="#15171c" fill-opacity="0.12"/>
-    <rect x="890" y="190" width="250" height="214" rx="20" fill="#fffdf5" stroke="#15171c" stroke-width="2"/>
-    <text x="912" y="224" font-size="12" font-weight="700" letter-spacing="2" fill-opacity="0.55">04 · 两个视角</text>
-    <text x="912" y="260" font-size="24" font-weight="800">Precision / Recall</text>
-    <rect x="910" y="278" width="210" height="36" rx="8" fill="#d9ff43"/>
-    <text x="1015" y="302" text-anchor="middle" font-size="15" font-weight="700">Precision = TP ÷ (TP + FP)</text>
-    <text x="912" y="329" font-size="13" fill-opacity="0.70">报出来的里，对了多少？</text>
-    <rect x="910" y="338" width="210" height="36" rx="8" fill="#d9ff43"/>
-    <text x="1015" y="362" text-anchor="middle" font-size="15" font-weight="700">Recall = TP ÷ (TP + FN)</text>
-    <text x="912" y="390" font-size="13" fill-opacity="0.70">该找到的，找到了多少？</text>
-  </g>
-
-  <!-- 04 → 05 (wrap to second row, right to left) -->
-  <g fill="#15171c">
-    <line x1="1015" y1="404" x2="1015" y2="438" stroke="#15171c" stroke-width="3"/>
-    <polygon points="1008,438 1015,452 1022,438"/>
-  </g>
-
+  <!-- Row 2: 05-08, snake from right to left -->
   <!-- 05 F1 -->
-  <g id="node-05">
-    <rect x="894" y="458" width="250" height="214" rx="20" fill="#15171c" fill-opacity="0.12"/>
-    <rect x="890" y="452" width="250" height="214" rx="20" fill="#fffdf5" stroke="#15171c" stroke-width="2"/>
-    <text x="912" y="486" font-size="12" font-weight="700" letter-spacing="2" fill-opacity="0.55">05 · 收成一个数</text>
-    <text x="912" y="534" font-size="42" font-weight="800">F1</text>
-    <text x="974" y="530" font-size="20" font-weight="600">调和平均</text>
-    <text x="912" y="558" font-size="15" fill-opacity="0.70">Precision 与 Recall 的调和平均</text>
-    <rect x="910" y="568" width="210" height="42" rx="10" fill="#d9ff43"/>
-    <text x="1015" y="595" text-anchor="middle" font-size="20" font-weight="700">F1 = 2PR ÷ (P + R)</text>
-    <text x="912" y="638" font-size="12" fill-opacity="0.65">P 或 R 为 0 → F1 = 0</text>
+  <g>
+    <rect x="909" y="456" width="248" height="174" rx="3" fill="#17231E" opacity=".10"/>
+    <rect x="904" y="450" width="248" height="174" rx="3" fill="#FBF7EC" stroke="#17231E" stroke-width="1.3"/>
+    <rect x="920" y="466" width="4" height="38" fill="#C99A2E"/>
+    <text x="934" y="482" class="mono micro">05 / HARMONIC MEAN</text>
+    <text x="920" y="535" class="serif card-title">F1</text>
+    <text x="920" y="565" class="mono formula">F1 = 2PR / (P + R)</text>
+    <text x="920" y="594" class="sans note">P 和 R 谁偏低，F1 就往谁那边掉。</text>
   </g>
-
-  <!-- 05 → 06 -->
-  <g fill="#15171c">
-    <line x1="890" y1="559" x2="875" y2="559" stroke="#15171c" stroke-width="3"/>
-    <polygon points="875,552 862,559 875,566"/>
+  <!-- 06 PR -->
+  <g>
+    <rect x="629" y="456" width="248" height="174" rx="3" fill="#17231E" opacity=".10"/>
+    <rect x="624" y="450" width="248" height="174" rx="3" fill="#FBF7EC" stroke="#17231E" stroke-width="1.3"/>
+    <rect x="640" y="466" width="4" height="38" fill="#2F7D6D"/>
+    <text x="654" y="482" class="mono micro">06 / PR CURVE</text>
+    <text x="640" y="535" class="serif card-title">PR 曲线</text>
+    <text x="640" y="565" class="mono formula">扫过所有置信度 c</text>
+    <text x="640" y="594" class="sans note">向右下，带锯齿；工作点跟着 c 走。</text>
   </g>
-
-  <!-- 06 PR curve -->
-  <g id="node-06">
-    <rect x="616" y="458" width="250" height="214" rx="20" fill="#15171c" fill-opacity="0.12"/>
-    <rect x="612" y="452" width="250" height="214" rx="20" fill="#fffdf5" stroke="#15171c" stroke-width="2"/>
-    <text x="634" y="486" font-size="12" font-weight="700" letter-spacing="2" fill-opacity="0.55">06 · 扫置信度</text>
-    <text x="634" y="526" font-size="34" font-weight="800">PR 曲线</text>
-    <text x="634" y="548" font-size="13" fill-opacity="0.65">横轴 Recall · 纵轴 Precision</text>
-    <path d="M 640 556 H 664 V 564 H 699 V 572 H 743 V 580 H 779 V 588 H 808 V 600 H 838 V 620 H 640 Z" fill="#d9ff43" fill-opacity="0.65"/>
-    <path d="M 640 556 H 664 V 564 H 699 V 572 H 743 V 580 H 779 V 588 H 808 V 600 H 838" fill="none" stroke="#15171c" stroke-width="2.2"/>
-    <path d="M 640 620 H 842 M 640 620 V 554" fill="none" stroke="#15171c" stroke-width="1.6"/>
-    <polygon points="842,620 834,616 834,624" fill="#15171c"/>
-    <polygon points="640,554 636,562 644,562" fill="#15171c"/>
-    <text x="634" y="638" font-size="11" fill-opacity="0.65">置信度阈值从高到低</text>
-    <text x="634" y="652" font-size="11" fill-opacity="0.65">每个 (R, P) 点连成曲线</text>
-  </g>
-
-  <!-- 06 → 07 -->
-  <g fill="#15171c">
-    <line x1="612" y1="559" x2="597" y2="559" stroke="#15171c" stroke-width="3"/>
-    <polygon points="597,552 584,559 597,566"/>
-  </g>
-
   <!-- 07 AP -->
-  <g id="node-07">
-    <rect x="338" y="458" width="250" height="214" rx="20" fill="#15171c" fill-opacity="0.12"/>
-    <rect x="334" y="452" width="250" height="214" rx="20" fill="#fffdf5" stroke="#15171c" stroke-width="2"/>
-    <text x="356" y="486" font-size="12" font-weight="700" letter-spacing="2" fill-opacity="0.55">07 · 面积</text>
-    <text x="356" y="534" font-size="42" font-weight="800">AP</text>
-    <text x="428" y="530" font-size="14" fill-opacity="0.70">Average Precision</text>
-    <text x="356" y="556" font-size="15" fill-opacity="0.70">PR 曲线下的面积</text>
-    <rect x="354" y="566" width="210" height="42" rx="10" fill="#d9ff43"/>
-    <text x="459" y="593" text-anchor="middle" font-size="17" font-weight="700">AP = Σ (Rₙ − Rₙ₋₁) · Pₙ</text>
-    <text x="356" y="638" font-size="12" fill-opacity="0.65">别被名字骗：不是 Precision 的平均</text>
+  <g>
+    <rect x="349" y="456" width="248" height="174" rx="3" fill="#17231E" opacity=".10"/>
+    <rect x="344" y="450" width="248" height="174" rx="3" fill="#FBF7EC" stroke="#17231E" stroke-width="1.3"/>
+    <rect x="360" y="466" width="4" height="38" fill="#C8553D"/>
+    <text x="374" y="482" class="mono micro">07 / AREA</text>
+    <text x="360" y="535" class="serif card-title">AP</text>
+    <text x="360" y="565" class="mono formula">AP = ∫ P(R) dR</text>
+    <text x="360" y="594" class="sans note">曲线下的面积，不是 P 的算术平均。</text>
   </g>
-
-  <!-- 07 → 08 -->
-  <g fill="#15171c">
-    <line x1="334" y1="559" x2="319" y2="559" stroke="#15171c" stroke-width="3"/>
-    <polygon points="319,552 306,559 319,566"/>
-  </g>
-
   <!-- 08 mAP -->
-  <g id="node-08">
-    <rect x="60" y="458" width="250" height="214" rx="20" fill="#15171c" fill-opacity="0.12"/>
-    <rect x="56" y="452" width="250" height="214" rx="20" fill="#fffdf5" stroke="#15171c" stroke-width="2"/>
-    <text x="78" y="486" font-size="12" font-weight="700" letter-spacing="2" fill-opacity="0.55">08 · 类别平均</text>
-    <text x="78" y="534" font-size="42" font-weight="800">mAP</text>
-    <text x="194" y="530" font-size="16" fill-opacity="0.70">各类平均</text>
-    <text x="78" y="556" font-size="15" fill-opacity="0.70">每类各算 AP，再取平均</text>
-    <rect x="76" y="566" width="210" height="42" rx="10" fill="#d9ff43"/>
-    <text x="181" y="593" text-anchor="middle" font-size="19" font-weight="700">mAP = (1 / N) · Σ APᵢ</text>
-    <text x="78" y="630" font-size="11" fill-opacity="0.70">例：猫 .91 · 狗 .74 · 车 .86 · 人 .69</text>
-    <text x="78" y="643" font-size="11" fill-opacity="0.70">四类平均 → mAP .80</text>
-    <text x="78" y="658" font-size="11" font-weight="700">mAP@0.5 · mAP@[.50:.95]</text>
+  <g>
+    <rect x="69" y="456" width="248" height="174" rx="3" fill="#17231E" opacity=".10"/>
+    <rect x="64" y="450" width="248" height="174" rx="3" fill="#FBF7EC" stroke="#17231E" stroke-width="1.3"/>
+    <rect x="80" y="466" width="4" height="38" fill="#C99A2E"/>
+    <text x="94" y="482" class="mono micro">08 / MEAN</text>
+    <text x="80" y="535" class="serif card-title">mAP</text>
+    <text x="80" y="565" class="mono formula">mAP = mean(AP₁…AP₄)</text>
+    <text x="80" y="594" class="sans note">四类平均；τ 越严，分数通常越低。</text>
   </g>
 
-  <!-- footer -->
-  <text x="56" y="688" font-size="13" fill-opacity="0.62">别混：Precision ≠ Accuracy · IoU 阈值 ≠ 置信度阈值 · AP 不是 Precision 的平均</text>
-  <rect x="56" y="702" width="1088" height="54" rx="14" fill="#15171c"/>
-  <text x="78" y="735" font-size="16" fill="#f6f3ea"><tspan fill="#d9ff43" font-weight="800">一句话记住　</tspan>IoU 看重合 → 阈值判 TP → TP / FP / FN 记账 → Precision / Recall 看两面 → F1 取平衡 → PR 曲线围出 AP → 类别平均得 mAP。</text>
-  <text x="56" y="781" font-size="12" fill-opacity="0.55">CV METRICS LAB · 计算机视觉指标图鉴 · 指标关系图</text>
-  <text x="1144" y="781" text-anchor="end" font-size="12" fill-opacity="0.55">From a 2023 IoU toy to a 2026 field guide</text>
+  <!-- Row 2 arrows, pointing left -->
+  <line x1="900" y1="530" x2="876" y2="530" stroke="#17231E" stroke-width="1.4" marker-end="url(#arrowInk)"/>
+  <line x1="620" y1="530" x2="596" y2="530" stroke="#17231E" stroke-width="1.4" marker-end="url(#arrowInk)"/>
+  <line x1="340" y1="530" x2="316" y2="530" stroke="#17231E" stroke-width="1.4" marker-end="url(#arrowInk)"/>
+
+  <!-- Reading hint -->
+  <text x="64" y="674" class="mono micro">READING ORDER · 01 → 04，向下接 05 → 08</text>
+
+  <!-- Footer notes -->
+  <rect x="64" y="696" width="510" height="54" rx="2" fill="#FBF7EC" stroke="#2F7D6D" stroke-width="1"/>
+  <circle cx="86" cy="723" r="8" fill="none" stroke="#2F7D6D" stroke-width="1.2"/>
+  <text x="82" y="727" class="mono" font-size="11" fill="#2F7D6D">i</text>
+  <text x="102" y="718" class="sans" font-size="12.5" font-weight="600" fill="#17231E">AP 是面积，不是 Precision 的平均。</text>
+  <text x="102" y="736" class="sans" font-size="11.5" fill="#17231E" opacity=".70">它独立扫过所有 c；c 只在 PR 曲线上点亮工作点。</text>
+
+  <rect x="590" y="696" width="546" height="54" rx="2" fill="#FBF7EC" stroke="#C99A2E" stroke-width="1"/>
+  <circle cx="612" cy="723" r="8" fill="none" stroke="#C99A2E" stroke-width="1.2"/>
+  <text x="608" y="727" class="mono" font-size="11" fill="#C99A2E">τ</text>
+  <text x="628" y="718" class="sans" font-size="12.5" font-weight="600" fill="#17231E">τ 判命中，c 判采纳。</text>
+  <text x="628" y="736" class="sans" font-size="11.5" fill="#17231E" opacity=".70">两个旋钮，别拧混；AP 看的是整条 PR 曲线。</text>
+
+  <!-- Corner accents -->
+  <path d="M48 48h-16v16 M1152 48h16v16 M48 752h-16v-16 M1152 752h16v-16" fill="none" stroke="#C8553D" stroke-width="1.2" opacity=".85"/>
 </svg>
