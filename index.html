@@ -73,8 +73,8 @@
             <rect x="24" y="28" width="36" height="32" fill="#d9ff43" opacity=".65"></rect>
             <rect x="20" y="20" width="40" height="40" fill="rgba(22,163,74,.13)" stroke="#16a34a" stroke-width=".9"></rect>
             <rect x="24" y="28" width="40" height="40" fill="rgba(249,115,22,.14)" stroke="#f97316" stroke-width=".9"></rect>
-            <text x="21.5" y="17.5" font-family="Consolas, monospace" font-size="3.2" fill="#16a34a">GT</text>
-            <text x="65" y="71.5" font-family="Consolas, monospace" font-size="3.2" fill="#f97316">PRED</text>
+            <text x="21.5" y="17.5" font-family="Consolas, monospace" font-size="3.2" fill="#0b6b32">GT</text>
+            <text x="65" y="71.5" font-family="Consolas, monospace" font-size="3.2" fill="#b8430b">PRED</text>
           </svg>
           <figcaption class="hero-score" id="hero-figure-caption">
             <span class="hero-score-label">
@@ -111,6 +111,8 @@
 
             <div class="iou-stage">
               <svg id="iouCanvas" viewBox="0 0 100 100" tabindex="0" role="application" aria-label="IoU 交互画布。使用方向键移动当前选中的框，按住 Shift 每次移动 5 个单位；也可以用鼠标或触摸拖动框和右下角的缩放手柄。" aria-describedby="iouHint iouLive">
+                <title>IoU 交互画布</title>
+                <desc>可拖动真值框和预测框，并拖动右下角手柄缩放，实时观察交并比与判定结果。</desc>
                 <defs>
                   <pattern id="iou-grid" width="10" height="10" patternUnits="userSpaceOnUse">
                     <path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(21,23,28,.1)" stroke-width=".3"></path>
@@ -267,7 +269,7 @@
               <div class="threshold-scale" aria-hidden="true"><span>0 · 全收</span><span>100 · 全弃</span></div>
             </div>
 
-            <div class="pr-formula" aria-label="阈值判定流程">
+            <div class="pr-formula" role="group" aria-label="阈值判定流程">
               <div class="pr-formula-head">
                 <p class="pr-formula-title">判定流程 · decision path</p>
                 <p class="pr-formula-big"><span>≥</span><strong id="prFormulaThreshold">50</strong></p>
@@ -304,7 +306,7 @@
             <div class="panel-topline" style="border:0;padding:0;margin:0;">
               <span>置信度长条 · 按分数降序</span>
             </div>
-            <div class="legend" aria-label="图例">
+            <div class="legend" role="group" aria-label="图例">
               <span><i class="lg-hit"></i>✓ 命中</span>
               <span><i class="lg-miss"></i>✗ 误报</span>
               <span><i class="lg-dim"></i>未达阈值</span>

@@ -322,7 +322,7 @@
         ((Number(iouThreshold.value) - 5) / (95 - 5) * 100) + '%');
       setText('iouThresholdOut', iouState.threshold.toFixed(2));
       iouThreshold.setAttribute('aria-valuetext', 'IoU 阈值 ' + iouState.threshold.toFixed(2));
-      renderIou(false);
+      renderIou(true);
     });
     iouThreshold.setAttribute('aria-valuetext', 'IoU 阈值 0.50');
   }
@@ -568,7 +568,7 @@
     prThreshold.addEventListener('input', function () {
       stopScan();
       prThresholdValue = Number(prThreshold.value);
-      renderPR(false);
+      renderPR(true);
     });
   }
 

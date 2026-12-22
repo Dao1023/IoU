@@ -2333,10 +2333,6 @@ input[type="range"]:focus-visible {
     width: min(var(--wrap), calc(100% - 48px));
   }
 
-  .site-nav a:nth-child(n + 4) {
-    display: none;
-  }
-
   .hero {
     grid-template-columns: minmax(0, 1fr);
     gap: 48px;
