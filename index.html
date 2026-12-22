@@ -210,6 +210,7 @@
           <header class="panel-head">
             <div class="panel-id"><span class="num">04</span><span class="slash">/</span><span class="en">SCORECARD</span></div>
             <h2 id="stage4Title">猫类成绩单</h2>
+            <span class="teaching-tag" role="note" title="教学小样本：每类 3 个 GT、共 17 条预测；用于演示推导，不是真实评测基准">教学小样本 · 非真实基准</span>
             <span class="flow-hint" aria-hidden="true">→ 05</span>
             <button class="note-btn" type="button" data-note="score" aria-label="打开 P、R、F1 的推导注脚" aria-haspopup="dialog">?</button>
           </header>
@@ -264,6 +265,7 @@
           <header class="panel-head">
             <div class="panel-id"><span class="num">05</span><span class="slash">/</span><span class="en">PR → AP</span></div>
             <h2 id="stage5Title">曲线下的面积</h2>
+            <span class="teaching-tag" role="note" title="教学小样本：每类 3 个 GT、猫 5 条预测；曲线点少是刻意简化，不是真实评测基准">教学小样本 · 非真实基准</span>
             <span class="flow-hint" aria-hidden="true">→ 06</span>
             <button class="note-btn" type="button" data-note="pr" aria-label="打开 PR 曲线与 AP 的推导注脚" aria-haspopup="dialog">?</button>
           </header>
@@ -326,7 +328,7 @@
           <div class="map-body">
             <div class="map-hero">
               <div>
-                <p class="map-label">mAP <em>@ IoU 0.50</em></p>
+                <p class="map-label">mAP <em>@ IoU <span id="mapTauLabel">0.50</span></em></p>
                 <p class="map-value" id="mapValue">0.764</p>
               </div>
               <div class="map-aside">
@@ -334,6 +336,7 @@
                 <b id="mapFormula">(0.833+0.750+0.917+0.556)÷4</b>
               </div>
             </div>
+            <p class="map-sub">每根柱 = 该类 AP（不是 IoU）· 四类共用 τ=<span id="mapSubTau">0.50</span> 后平均<br>单 τ 演示 ≠ COCO 十阈值 mAP@[.50:.95]</p>
             <div class="map-bars" id="mapBars" role="img" aria-label="四类 AP 条形图">
               <span class="map-average-line" id="mapAverageLine"></span>
             </div>
