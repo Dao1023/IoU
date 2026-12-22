@@ -26,7 +26,7 @@
           <small>METRIC DERIVATION DESK</small>
         </span>
       </div>
-      <p class="topbar-narration" id="liveNarration" aria-live="polite">拖动一只框，看指标如何彼此牵动。</p>
+      <p class="topbar-narration" id="liveNarration" aria-live="polite" aria-atomic="true">拖动一只框，看指标如何彼此牵动。</p>
       <div class="topbar-tools">
         <span class="status-chip"><i aria-hidden="true"></i><span id="hudState">IoU 0.5625 · TP</span></span>
         <button class="reset-btn" id="resetBtn" type="button" title="恢复初始状态">
@@ -37,12 +37,12 @@
 
     <main class="board" id="board">
       <div class="board-row board-row--a">
-        <section class="panel panel--geometry" data-stage-panel="1" aria-labelledby="stage1Title">
+        <section class="panel panel--geometry" id="stagePanel1" role="tabpanel" data-stage-panel="1" aria-labelledby="stageTab1">
           <header class="panel-head">
             <div class="panel-id"><span class="num">01</span><span class="slash">/</span><span class="en">GEOMETRY</span></div>
             <h2 id="stage1Title">框的重叠</h2>
             <span class="flow-hint" aria-hidden="true">→ 02</span>
-            <button class="note-btn" type="button" data-note="geometry" aria-label="打开几何与 IoU 的推导注脚">?</button>
+            <button class="note-btn" type="button" data-note="geometry" aria-label="打开几何与 IoU 的推导注脚" aria-haspopup="dialog">?</button>
           </header>
           <div class="geometry-body">
             <div class="canvas-wrap">
@@ -68,7 +68,7 @@
                 <rect id="interRect" class="inter-rect" x="24" y="28" width="36" height="32"></rect>
                 <rect id="interHatchRect" x="24" y="28" width="36" height="32" fill="url(#interHatch)" pointer-events="none"></rect>
                 <rect id="gtBox" class="gt-box" x="20" y="20" width="40" height="40"></rect>
-                <rect id="predBox" class="pred-box" x="24" y="28" width="40" height="40" tabindex="-1"></rect>
+                <rect id="predBox" class="pred-box" x="24" y="28" width="40" height="40" role="img" aria-label="预测框：左上角 (24.0, 28.0)，宽 40.0、高 40.0，与 GT 的 IoU 0.5625"></rect>
                 <text id="gtLabel" class="box-label box-label--gt" x="21.4" y="17.2">GT 真值</text>
                 <text id="predLabel" class="box-label box-label--pred" x="65" y="72.4">PRED 预测</text>
                 <text id="interLabel" class="inter-label" x="42" y="46">∩</text>
@@ -85,14 +85,14 @@
             </div>
             <aside class="geometry-rail">
               <p class="rail-kicker">LIVE OBJECT</p>
-              <p class="rail-subject">猫 <span>/ cat</span> <b>84</b></p>
+              <p class="rail-subject">猫 <span>/ cat</span> <b>conf 84</b></p>
               <p class="rail-iou"><span id="railIou">0.5625</span><small>IoU</small></p>
               <div class="rail-legend" aria-label="图例">
                 <span><i class="swatch swatch--gt"></i>GT 真值</span>
                 <span><i class="swatch swatch--pred"></i>PRED 预测</span>
                 <span><i class="swatch swatch--inter"></i>∩ 交集</span>
               </div>
-              <p class="rail-hint" id="canvasHint">拖框移动 · 右下角缩放<br><kbd>⌥</kbd> + 方向键改大小 · <kbd>⇧</kbd> 加速</p>
+              <p class="rail-hint" id="canvasHint">拖框移动 · 右下角缩放<br><kbd>Alt</kbd> + 方向键改大小 · <kbd>Shift</kbd> 加速</p>
             </aside>
           </div>
           <div class="presets" role="group" aria-label="几何场景预设">
@@ -105,12 +105,12 @@
           </div>
         </section>
 
-        <section class="panel panel--ledger" data-stage-panel="2" aria-labelledby="stage2Title">
+        <section class="panel panel--ledger" id="stagePanel2" role="tabpanel" data-stage-panel="2" aria-labelledby="stageTab2">
           <header class="panel-head">
             <div class="panel-id"><span class="num">02</span><span class="slash">/</span><span class="en">OVERLAP → IoU</span></div>
             <h2 id="stage2Title">面积账本</h2>
             <span class="flow-hint" aria-hidden="true">→ 03</span>
-            <button class="note-btn" type="button" data-note="iou" aria-label="打开面积与 IoU 的推导注脚">?</button>
+            <button class="note-btn" type="button" data-note="iou" aria-label="打开面积与 IoU 的推导注脚" aria-haspopup="dialog">?</button>
           </header>
           <div class="ledger-body">
             <div class="ledger-left">
@@ -156,17 +156,17 @@
           </div>
         </section>
 
-        <section class="panel panel--verdict" data-stage-panel="3" aria-labelledby="stage3Title">
+        <section class="panel panel--verdict" id="stagePanel3" role="tabpanel" data-stage-panel="3" aria-labelledby="stageTab3">
           <header class="panel-head">
             <div class="panel-id"><span class="num">03</span><span class="slash">/</span><span class="en">THRESHOLD</span></div>
             <h2 id="stage3Title">匹配裁决</h2>
-            <span class="flow-hint" aria-hidden="true">↓ 04</span>
-            <button class="note-btn" type="button" data-note="tau" aria-label="打开 IoU 阈值的推导注脚">?</button>
+            <span class="flow-hint" aria-hidden="true">↙ 04</span>
+            <button class="note-btn" type="button" data-note="tau" aria-label="打开 IoU 阈值的推导注脚" aria-haspopup="dialog">?</button>
           </header>
           <div class="verdict-body">
-            <div class="verdict-equation" aria-live="polite">
+            <div class="verdict-equation" id="verdictEquation" role="group" aria-label="IoU 0.5625 ≥ τ 0.50，判为 TP">
               <span class="v-term"><small>IoU</small><b id="verdictIou">0.5625</b></span>
-              <span class="v-cmp">≥</span>
+              <span class="v-cmp" id="verdictCmp">≥</span>
               <span class="v-term"><small>τ</small><b id="tauValue">0.50</b></span>
               <span class="v-question">?</span>
             </div>
@@ -206,12 +206,12 @@
       </div>
 
       <div class="board-row board-row--b">
-        <section class="panel panel--score" data-stage-panel="4" aria-labelledby="stage4Title">
+        <section class="panel panel--score" id="stagePanel4" role="tabpanel" data-stage-panel="4" aria-labelledby="stageTab4">
           <header class="panel-head">
             <div class="panel-id"><span class="num">04</span><span class="slash">/</span><span class="en">SCORECARD</span></div>
             <h2 id="stage4Title">猫类成绩单</h2>
             <span class="flow-hint" aria-hidden="true">→ 05</span>
-            <button class="note-btn" type="button" data-note="score" aria-label="打开 P、R、F1 的推导注脚">?</button>
+            <button class="note-btn" type="button" data-note="score" aria-label="打开 P、R、F1 的推导注脚" aria-haspopup="dialog">?</button>
           </header>
           <div class="score-body">
             <div class="score-metrics">
@@ -244,10 +244,10 @@
             </div>
             <div class="confidence-block">
               <div class="confidence-head">
-                <span>CONFIDENCE SCAN · 17 PREDICTIONS</span>
-                <span>采纳 <b id="keptCount">4</b> / 17</span>
+                <span class="confidence-title">置信度扫描 <em>· 17 条</em></span>
+                <span class="confidence-counts">全类 <b id="keptCount">14</b>/17 · 猫 <b id="classKeptCount">4</b>/5</span>
               </div>
-              <div class="confidence-strip" id="confidenceStrip" aria-label="17 条预测的置信度条带"></div>
+              <div class="confidence-strip" id="confidenceStrip" aria-label="17 条预测的置信度条带；置信度门槛 65：全部类别采纳 14/17 条，猫类采纳 4/5 条"></div>
               <div class="slider-block slider-block--conf">
                 <div class="slider-head">
                   <label for="confRange">置信度门槛 <span class="micro">c</span></label>
@@ -260,12 +260,12 @@
           </div>
         </section>
 
-        <section class="panel panel--pr" data-stage-panel="5" aria-labelledby="stage5Title">
+        <section class="panel panel--pr" id="stagePanel5" role="tabpanel" data-stage-panel="5" aria-labelledby="stageTab5">
           <header class="panel-head">
             <div class="panel-id"><span class="num">05</span><span class="slash">/</span><span class="en">PR → AP</span></div>
             <h2 id="stage5Title">曲线下的面积</h2>
             <span class="flow-hint" aria-hidden="true">→ 06</span>
-            <button class="note-btn" type="button" data-note="pr" aria-label="打开 PR 曲线与 AP 的推导注脚">?</button>
+            <button class="note-btn" type="button" data-note="pr" aria-label="打开 PR 曲线与 AP 的推导注脚" aria-haspopup="dialog">?</button>
           </header>
           <div class="pr-body">
             <div class="pr-top">
@@ -273,7 +273,7 @@
                 <span class="ap-label">AP <em>猫 · cat</em></span>
                 <strong id="apValue">0.833</strong>
               </div>
-              <p class="pr-caption" id="prCaption">工作点 P 0.750 / R 1.000<br>全点插值包络 · 只积分到最大召回</p>
+              <p class="pr-caption" id="prCaption">VOC 全点插值 · 积分至观测到的最大召回</p>
               <div class="pr-legend">
                 <span class="is-current"><i></i>猫</span><span><i></i>狗</span><span><i></i>汽车</span><span><i></i>行人</span>
               </div>
@@ -306,20 +306,22 @@
               <span class="pr-axis pr-axis--x">RECALL →</span>
               <span class="pr-axis pr-axis--y">PRECISION →</span>
               <span class="pr-tick pr-tick--x0">0</span>
-              <span class="pr-tick pr-tick--x1">1.0</span>
+              <span class="pr-tick pr-tick--xmid">0.5</span>
+              <span class="pr-tick pr-tick--x1">1</span>
               <span class="pr-tick pr-tick--y0">0</span>
-              <span class="pr-tick pr-tick--y1">1.0</span>
+              <span class="pr-tick pr-tick--ymid">0.5</span>
+              <span class="pr-tick pr-tick--y1">1</span>
             </div>
-            <p class="pr-foot">AP = Σ (Rₙ − Rₙ₋₁) · Pₙ <span>·</span> VOC 全点插值 <span>·</span> 当前类高亮</p>
+            <p class="pr-foot">AP = Σ (Rₙ − Rₙ₋₁) · Pₙ <span>·</span> 当前类高亮</p>
           </div>
         </section>
 
-        <section class="panel panel--map" data-stage-panel="6" aria-labelledby="stage6Title">
+        <section class="panel panel--map" id="stagePanel6" role="tabpanel" data-stage-panel="6" aria-labelledby="stageTab6">
           <header class="panel-head">
             <div class="panel-id"><span class="num">06</span><span class="slash">/</span><span class="en">MEAN</span></div>
             <h2 id="stage6Title">四类平均</h2>
             <span class="flow-hint flow-hint--loop" aria-hidden="true">↺ 01</span>
-            <button class="note-btn" type="button" data-note="map" aria-label="打开 mAP 的推导注脚">?</button>
+            <button class="note-btn" type="button" data-note="map" aria-label="打开 mAP 的推导注脚" aria-haspopup="dialog">?</button>
           </header>
           <div class="map-body">
             <div class="map-hero">
@@ -329,7 +331,7 @@
               </div>
               <div class="map-aside">
                 <span>四类 AP 算术平均</span>
-                <b id="mapFormula">(0.833 + 0.750 + 0.917 + 0.556) ÷ 4</b>
+                <b id="mapFormula">(0.833+0.750+0.917+0.556)÷4</b>
               </div>
             </div>
             <div class="map-bars" id="mapBars" role="img" aria-label="四类 AP 条形图">
@@ -342,18 +344,18 @@
     </main>
 
     <footer class="footer">
-      <p class="footer-hint">拖动预测框 · 拖右下角缩放手柄 · <kbd>←↑↓→</kbd> 移动 · <kbd>⌥</kbd> + 方向键缩放 · <kbd>⇧</kbd> 加速</p>
+      <p class="footer-hint">拖动预测框 · 拖右下角缩放手柄 · <kbd>←↑↓→</kbd> 移动 · <kbd>Alt</kbd> + 方向键缩放 · <kbd>Shift</kbd> 加速</p>
       <p class="footer-caliber">口径：VOC 全点插值 AP <span>·</span> IoU 阈值 τ <span>·</span> 置信度门槛 c</p>
     </footer>
 
     <nav id="stageTabs" class="stage-tabs" aria-label="推导步骤">
-      <div class="stage-strip" role="tablist">
-        <button type="button" data-stage="1" class="is-active" role="tab" aria-selected="true"><span>01</span>几何</button>
-        <button type="button" data-stage="2" role="tab" aria-selected="false"><span>02</span>账本</button>
-        <button type="button" data-stage="3" role="tab" aria-selected="false"><span>03</span>裁决</button>
-        <button type="button" data-stage="4" role="tab" aria-selected="false"><span>04</span>成绩</button>
-        <button type="button" data-stage="5" role="tab" aria-selected="false"><span>05</span>PR</button>
-        <button type="button" data-stage="6" role="tab" aria-selected="false"><span>06</span>mAP</button>
+      <div class="stage-strip" role="tablist" aria-label="推导阶段" aria-orientation="horizontal">
+        <button type="button" id="stageTab1" data-stage="1" class="is-active" role="tab" aria-selected="true" aria-controls="stagePanel1" tabindex="0"><span>01</span>几何</button>
+        <button type="button" id="stageTab2" data-stage="2" role="tab" aria-selected="false" aria-controls="stagePanel2" tabindex="-1"><span>02</span>账本</button>
+        <button type="button" id="stageTab3" data-stage="3" role="tab" aria-selected="false" aria-controls="stagePanel3" tabindex="-1"><span>03</span>裁决</button>
+        <button type="button" id="stageTab4" data-stage="4" role="tab" aria-selected="false" aria-controls="stagePanel4" tabindex="-1"><span>04</span>成绩</button>
+        <button type="button" id="stageTab5" data-stage="5" role="tab" aria-selected="false" aria-controls="stagePanel5" tabindex="-1"><span>05</span>PR</button>
+        <button type="button" id="stageTab6" data-stage="6" role="tab" aria-selected="false" aria-controls="stagePanel6" tabindex="-1"><span>06</span>mAP</button>
       </div>
       <p class="stage-summary">IoU <b id="tabIou">0.5625</b> · 猫 AP <b id="tabAp">0.833</b> · mAP <b id="tabMap">0.764</b></p>
     </nav>

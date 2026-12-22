@@ -45,6 +45,13 @@
   var curvePaths = {};
   var mapRows = {};
   var lastVerdictRole = null;
+  var pulseQueue = [];
+  var narrationTimer = null;
+  var pendingNarration = null;
+  var NARRATION_DELAY = 300;
+  var calloutEl = document.querySelector('.drag-callout');
+  var calloutDismissed = false;
+  var CLASS_LABEL = { cat: '猫', dog: '狗', car: '汽车', person: '行人' };
 
   function fmt(n, digits) { return Number(n).toFixed(digits); }
   function pct(n, digits) { return (Number(n) * 100).toFixed(digits) + '%'; }
@@ -57,11 +64,22 @@
     if (!el) { return; }
     var changed = el.textContent !== value;
     el.textContent = value;
-    if (changed && flash) {
-      el.classList.remove('value-flash');
-      void el.offsetWidth;
-      el.classList.add('value-flash');
-    }
+    if (changed && flash && pulseQueue.indexOf(el) === -1) { pulseQueue.push(el); }
+  }
+  function flushPulses() {
+    if (!pulseQueue.length) { return; }
+    var batch = pulseQueue.slice();
+    pulseQueue.length = 0;
+    batch.forEach(function (el) { el.classList.remove('value-flash'); });
+    /* One reflow for the whole batch, then let each panel's --pulse-delay
+       carry the highlight down the causal chain. */
+    void document.body.offsetWidth;
+    batch.forEach(function (el) { el.classList.add('value-flash'); });
+  }
+  function dismissDragCallout() {
+    if (!calloutEl || calloutDismissed) { return; }
+    calloutDismissed = true;
+    calloutEl.classList.add('is-dismissed');
   }
   function svgMoney(n) { return Math.round(n * 10000) / 10000; }
 
@@ -76,6 +94,10 @@
     predBox.setAttribute('y', p.y.toFixed(2));
     predBox.setAttribute('width', p.w.toFixed(2));
     predBox.setAttribute('height', p.h.toFixed(2));
+    predBox.setAttribute('aria-label',
+      '预测框：左上角 (' + fmt(p.x, 1) + ', ' + fmt(p.y, 1) + ')，宽 ' + fmt(p.w, 1) +
+      '、高 ' + fmt(p.h, 1) + '，与 GT 的 IoU ' + fmt(res.overlap.iou, 4) +
+      '，当前' + (res.active.hit ? '命中' : '未命中'));
 
     var ix = Math.max(gt.x, p.x);
     var iy = Math.max(gt.y, p.y);
@@ -148,17 +170,23 @@
   /* --------------------------------------------------------- verdict */
 
   function syncVerdict(res) {
+    var hit = !!res.active.hit;
+    var cmp = hit ? '≥' : '<';
+    var equationText = 'IoU ' + fmt(res.overlap.iou, 4) + ' ' + cmp + ' τ ' + fmt(res.tau, 2) +
+      '，判为 ' + (hit ? 'TP' : 'FP');
     setText('verdictIou', fmt(res.overlap.iou, 4), true);
     setText('tauValue', fmt(res.tau, 2), true);
     setText('tauOut', fmt(res.tau, 2));
+    setText('verdictCmp', cmp, true);
+    $('verdictEquation').setAttribute('aria-label', equationText);
 
     var stamp = $('verdictStamp');
-    var role = res.active.hit ? 'tp' : 'fp';
+    var role = hit ? 'tp' : 'fp';
     var changed = lastVerdictRole !== null && lastVerdictRole !== role;
     stamp.setAttribute('data-role', role);
-    $('verdictRole').textContent = res.active.hit ? 'TP' : 'FP';
-    $('verdictRoleZh').textContent = res.active.hit ? '命中' : '误报';
-    stamp.querySelector('.stamp-en').textContent = res.active.hit ? 'MATCH' : 'MISS';
+    $('verdictRole').textContent = hit ? 'TP' : 'FP';
+    $('verdictRoleZh').textContent = hit ? '命中' : '误报';
+    stamp.querySelector('.stamp-en').textContent = hit ? 'MATCH' : 'MISS';
     if (changed) {
       stamp.classList.remove('is-flipping');
       void stamp.offsetWidth;
@@ -166,7 +194,7 @@
     }
     lastVerdictRole = role;
 
-    $('verdictSentence').textContent = res.active.hit
+    $('verdictSentence').textContent = hit
       ? 'IoU ' + fmt(res.overlap.iou, 4) + ' ≥ τ ' + fmt(res.tau, 2) + '，活预测记 TP，匹配结果进入下方成绩单。'
       : 'IoU ' + fmt(res.overlap.iou, 4) + ' < τ ' + fmt(res.tau, 2) + '，活预测记 FP，并产生 1 个漏检 FN。';
 
@@ -185,24 +213,29 @@
     iouMarker.style.left = iouPctGate.toFixed(2) + '%';
     tauMarker.classList.toggle('is-right', tauPct > 78);
     iouMarker.classList.toggle('is-right', iouPctGate > 78);
+    tauMarker.classList.toggle('is-left', tauPct < 12);
+    iouMarker.classList.toggle('is-left', iouPctGate < 22);
     setText('gateTauLabel', 'τ ' + fmt(res.tau, 2));
     setText('gateIouLabel', 'IoU ' + fmt(res.overlap.iou, 4));
     $('iouGate').setAttribute('aria-label',
       'IoU ' + fmt(res.overlap.iou, 4) + '，阈值 ' + fmt(res.tau, 2) + '，判定余量 ' + marginText +
-      '，判为 ' + (res.active.hit ? 'TP' : 'FP'));
+      '，判为 ' + (hit ? 'TP' : 'FP'));
   }
 
   /* ------------------------------------------------------- scoreboard */
 
   function syncScore(res) {
     var a = res.activeClassResult;
+    var allKept = 0;
+    res.classes.forEach(function (c) { allKept += c.kept; });
     setText('precisionValue', fmt(a.precision, 3), true);
     setText('recallValue', fmt(a.recall, 3), true);
     setText('f1Value', fmt(a.f1, 3), true);
     setText('tpCount', String(a.tp), true);
     setText('fpCount', String(a.fp), true);
     setText('fnCount', String(a.fn), true);
-    setText('keptCount', String(a.kept), true);
+    setText('keptCount', String(allKept), true);
+    setText('classKeptCount', String(a.kept), true);
 
     $('tpCard').setAttribute('data-active', res.active.hit ? 'true' : 'false');
     $('fpCard').setAttribute('data-active', res.active.hit ? 'false' : 'true');
@@ -223,7 +256,7 @@
       bar.classList.toggle('is-miss', !p.hit);
       bar.classList.toggle('is-dim', !p.adopted);
       bar.classList.toggle('is-active', p.active);
-      bar.title = (p.cls === 'cat' ? '猫' : p.cls) + ' #' + p.id + ' · score ' + p.score +
+      bar.title = (CLASS_LABEL[p.cls] || p.cls) + ' #' + p.id + ' · 置信度 ' + p.score +
         ' · IoU ' + fmt(p.iou, 3) + ' · ' + (p.hit ? 'TP' : 'FP') + (p.adopted ? ' · 采纳' : ' · 未采纳');
     });
 
@@ -241,7 +274,14 @@
       activeLabel.textContent = '活 ' + activeBar.score;
     }
     $('confidenceStrip').setAttribute('aria-label',
-      '17 条预测的置信度条带；置信度门槛 ' + res.conf + '，采纳 ' + a.kept + ' 条');
+      M.PREDICTIONS.length + ' 条预测的置信度条带；置信度门槛 ' + res.conf +
+      '：全部类别采纳 ' + allKept + '/' + M.PREDICTIONS.length +
+      ' 条，猫类采纳 ' + a.kept + '/' + a.predictions.length + ' 条');
+    var countsEl = document.querySelector('.confidence-counts');
+    if (countsEl) {
+      countsEl.setAttribute('aria-label',
+        '全部类别采纳 ' + allKept + '/' + M.PREDICTIONS.length + ' 条，猫类采纳 ' + a.kept + '/' + a.predictions.length + ' 条');
+    }
   }
 
   function buildConfidenceStrip() {
@@ -317,8 +357,7 @@
     $('crosshairLabel').textContent = 'P ' + fmt(wp.precision, 3) + ' · R ' + fmt(wp.recall, 3);
 
     setText('apValue', fmt(active.ap, 3), true);
-    $('prCaption').innerHTML = '工作点 P ' + fmt(wp.precision, 3) + ' / R ' + fmt(wp.recall, 3) +
-      '<br>全点插值包络 · 只积分到最大召回';
+    setText('prCaption', 'VOC 全点插值 · 积分至观测到的最大召回', false);
     $('prChart').setAttribute('aria-label',
       '四类 PR 曲线；当前猫类 AP ' + fmt(active.ap, 3) + '，工作点 Precision ' +
       fmt(wp.precision, 3) + '、Recall ' + fmt(wp.recall, 3));
@@ -356,13 +395,12 @@
       row.classList.toggle('is-current', c.key === res.activeClass);
     });
     setText('mapValue', fmt(res.map, 3), true);
-    $('mapFormula').textContent = '(' + res.classes.map(function (c) { return fmt(c.ap, 3); }).join(' + ') + ') ÷ 4';
+    $('mapFormula').textContent = '(' + res.classes.map(function (c) { return fmt(c.ap, 3); }).join('+') + ')÷4';
     $('mapBars').setAttribute('aria-label',
       '四类 AP：' + res.classes.map(function (c) { return c.label + ' ' + fmt(c.ap, 3); }).join('，') +
       '；mAP ' + fmt(res.map, 3));
-    $('mapConclusion').textContent = res.active.hit
-      ? '猫 AP ' + fmt(res.activeClassResult.ap, 3) + ' · 四类平均 ' + fmt(res.map, 3) + '。把框拖回 GT，总分就往上走。'
-      : '猫 AP ' + fmt(res.activeClassResult.ap, 3) + ' · mAP ' + fmt(res.map, 3) + '：一次未命中，四类平均被向下拽。';
+    $('mapConclusion').textContent = '猫 AP ' + fmt(res.activeClassResult.ap, 3) + ' · mAP ' + fmt(res.map, 3) +
+      (res.active.hit ? '：当前判为 TP，四类 AP 取算术平均。' : '：当前判为 FP，mAP 随四类 AP 实时重算。');
     $('tabMap').textContent = fmt(res.map, 3);
     $('tabIou').textContent = fmt(res.overlap.iou, 4);
     positionMapAverage();
@@ -404,9 +442,9 @@
     var ni = fmt(b.overlap.iou, 4);
     if (a.active.hit !== b.active.hit) {
       if (b.active.hit) {
-        return 'IoU ' + ni + ' 越过 τ=' + fmt(b.tau, 2) + '：FP→TP，成绩单 TP 格亮起，AP/mAP 上修。';
+        return 'IoU ' + ni + ' 越过 τ=' + fmt(b.tau, 2) + '：FP→TP，成绩单 TP 格亮起，PR/AP 与 mAP 随之重算。';
       }
-      return 'IoU ' + ni + ' 跌破 τ=' + fmt(b.tau, 2) + '：TP→FP，猫出现漏检 FN，AP/mAP 下修。';
+      return 'IoU ' + ni + ' 跌破 τ=' + fmt(b.tau, 2) + '：TP→FP，猫出现漏检 FN，成绩单、PR/AP 与 mAP 随之重算。';
     }
     if (cause === 'conf') {
       return '置信度门槛 c ' + a.conf + '→' + b.conf + '：P ' + fmt(a.activeClassResult.precision, 3) +
@@ -430,6 +468,29 @@
     return 'IoU ' + pi + '→' + ni + '：∩ ' + Math.round(a.overlap.inter) + '→' +
       Math.round(b.overlap.inter) + ' u²，判定保持 ' + (b.active.hit ? 'TP' : 'FP') +
       '，AP ' + fmt(a.activeClassResult.ap, 3) + '→' + fmt(b.activeClassResult.ap, 3) + '。';
+  }
+
+  function flushNarration() {
+    narrationTimer = null;
+    var pending = pendingNarration;
+    pendingNarration = null;
+    if (!pending || !lastResult) { return; }
+    var line = $('liveNarration');
+    var text = narrate(pending.prev, lastResult, pending.cause);
+    if (line && text) { line.textContent = text; }
+  }
+
+  /* A drag or held arrow key renders continuously. Keep the earliest state
+     and latest result, and announce once, 300 ms after the burst settles. */
+  function scheduleNarration(prev, cause) {
+    if (!prev) { return; }
+    if (!pendingNarration) {
+      pendingNarration = { prev: prev, cause: cause };
+    } else {
+      pendingNarration.cause = cause;
+    }
+    if (narrationTimer) { clearTimeout(narrationTimer); }
+    narrationTimer = setTimeout(flushNarration, NARRATION_DELAY);
   }
 
   /* ------------------------------------------------------------- render */
@@ -458,9 +519,10 @@
       btn.setAttribute('aria-pressed', geo && sameRect(state.pred, geo) ? 'true' : 'false');
     });
 
+    flushPulses();
     if (!opts.silent) {
-      var line = $('liveNarration');
-      if (line) { line.textContent = narrate(prev, res, cause) || line.textContent; }
+      dismissDragCallout();
+      scheduleNarration(prev, cause);
     }
   }
 
@@ -599,7 +661,7 @@
       title: '两个框，先看它们怎样相交',
       body: '<p>真值框 GT 固定，预测框可以拖动、可以缩放。两者重叠的区域叫<span class="note-em">交集 ∩</span>；两个框一共覆盖到的区域叫<span class="note-em">并集 ∪</span>。</p>' +
         '<code class="note-formula">∩ = overlap area\n∪ = GT + Pred − ∩\nIoU = ∩ / ∪</code>' +
-        '<p>画布坐标是 0–100，面积单位记作 u²。右下角手柄改变预测框的宽度和高度，不改变中心点。</p>'
+        '<p>画布坐标是 0–100，面积单位记作 u²。右下角手柄以左上角为锚点，改变预测框的宽度和高度。</p>'
     },
     iou: {
       eyebrow: '02 / OVERLAP → IoU',
@@ -613,7 +675,7 @@
       title: 'τ 把连续的 IoU 变成离散的 TP / FP',
       body: '<p>一个预测到底算不算命中？先定一条门槛 τ，再做一次比较：<span class="note-em">IoU ≥ τ</span> 记 TP，否则记 FP。</p>' +
         '<code class="note-formula">hit = IoU ≥ τ\nTP = 匹配成功\nFP = 不匹配的预测</code>' +
-        '<p>τ 从 0.30 调到 0.90，同一只框可以在 TP 与 FP 之间翻面。门槛越严，漏检 FN 通常越多，PR 曲线也随之整体下移。</p>'
+        '<p>τ 从 0.30 调到 0.90，同一只框可以在 TP 与 FP 之间翻面。门槛变严时，同一只框更容易从 TP 翻成 FP；PR 曲线与各指标都要重新核算，AP 并不随 τ 单向变化。</p>'
     },
     score: {
       eyebrow: '04 / SCORECARD',
@@ -675,6 +737,25 @@
        closing never propagates into the canvas keyboard handler. */
     evt.stopPropagation();
   });
+  dialog.addEventListener('keydown', function (evt) {
+    if (evt.key !== 'Tab') { return; }
+    var focusables = Array.prototype.slice.call(dialog.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter(function (el) { return el.offsetParent !== null; });
+    if (!focusables.length) { return; }
+    var first = focusables[0];
+    var last = focusables[focusables.length - 1];
+    var active = document.activeElement;
+    if (evt.shiftKey) {
+      if (active === first || !dialog.contains(active) || active === dialog) {
+        evt.preventDefault();
+        last.focus();
+      }
+    } else if (active === last || !dialog.contains(active) || active === dialog) {
+      evt.preventDefault();
+      first.focus();
+    }
+  });
 
   /* --------------------------------------------------------- stage tabs */
 
@@ -690,6 +771,7 @@
       var on = btn.getAttribute('data-stage') === String(stage);
       btn.classList.toggle('is-active', on);
       btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      btn.tabIndex = on ? 0 : -1;
     });
     requestAnimationFrame(positionMapAverage);
   }
@@ -699,10 +781,35 @@
       setStage(Number(btn.getAttribute('data-stage')));
     });
   });
+  var stageStrip = document.querySelector('#stageTabs .stage-strip');
+  if (stageStrip) {
+    stageStrip.addEventListener('keydown', function (evt) {
+      var current = stageButtons.indexOf(document.activeElement);
+      if (current < 0) { return; }
+      var next = null;
+      if (evt.key === 'ArrowRight') { next = (current + 1) % stageButtons.length; }
+      else if (evt.key === 'ArrowLeft') { next = (current - 1 + stageButtons.length) % stageButtons.length; }
+      else if (evt.key === 'Home') { next = 0; }
+      else if (evt.key === 'End') { next = stageButtons.length - 1; }
+      if (next === null) { return; }
+      evt.preventDefault();
+      setStage(Number(stageButtons[next].getAttribute('data-stage')));
+      stageButtons[next].focus();
+    });
+  }
 
   window.addEventListener('resize', function () {
     requestAnimationFrame(positionMapAverage);
   });
+
+  /* Input modality: programmatic focus after a pointer drag should not
+     paint a focus ring; the next key press restores keyboard focus styling. */
+  window.addEventListener('pointerdown', function () {
+    document.documentElement.classList.add('is-pointer-mode');
+  }, true);
+  window.addEventListener('keydown', function () {
+    document.documentElement.classList.remove('is-pointer-mode');
+  }, true);
 
   /* ------------------------------------------------------------- boot */
 
