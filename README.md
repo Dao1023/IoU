@@ -76,6 +76,8 @@ $$
 
 （这是面积版课堂模型；同一场景下 Precision、Recall、F1 也恰好都是 0.72。第 3 节会换成按预测条数计数的阈值实验室。）
 
+![IoU 实验室：拖动两个框，看交并比与 Precision / Recall / F1 实时变化](assets/screenshot-iou.png)
+
 **阈值：多像才算数？** IoU 本身只是一把尺子，要变成「对 / 错」的判词，还得画一条线。检测评测通常先把预测框和真值框做一对一匹配，再设一个 IoU 阈值：匹配上的预测若 **IoU ≥ 阈值 → 判为 TP**，否则算 FP；没有预测能匹配上的真值算 FN。最常用的阈值是 0.50，但阈值不是物理定律——设成 0.75，同一对框可能就从「命中」变成了「没对上」。所以提到 AP 时不带阈值，等于没说（见第 6 节）。
 
 > **一句话**：IoU 量的是「两个框有多像」，阈值说「多像才算数」。
@@ -156,11 +158,11 @@ AP = \int_0^1 P(R)\,\mathrm{d}R
 \sum_n (R_n - R_{n-1})\cdot P_n
 $$
 
-把 Recall 的每一小段 $(R_n-R_{n-1})$ 乘上它对应的 $P_n$，再累加（约定 $R_0=0$）。实际代码常做 all-point 插值：每个点取「它右侧最高的 Precision」。
+把 Recall 的每一小段 $(R_n-R_{n-1})$ 乘上它对应的 $P_n$，再累加（约定 $R_0=0$）。实际实现常见 all-point 插值：每个点取「它右侧最高的 Precision」。
 
 > **别被名字骗**：AP 的 Average 不是「把几个 Precision 做算术平均」。它是 PR 曲线下的面积，是对 Recall 轴的加权积分。
 
-拿「阈值实验室」那 17 条预测扫完所有阈值，全点插值算出 **AP = 0.78**。一个类别、一个 IoU 阈值、一份数据，才对应一个 AP。不同评测协议的插值细节也可能不同（VOC 的 11 点插值、COCO 的 all-point），比较之前先对齐口径。
+拿「阈值实验室」那 17 条预测扫完所有阈值，全点插值算出 **AP = 0.78**（本页采用 all-point 口径）。一个类别、一个 IoU 阈值、一份数据，才对应一个 AP。不同评测协议的插值细节不同：VOC2007 用 11 点插值，VOC2010+ 常用 all-point，COCO 用 101 点插值；比较之前先对齐口径。
 
 ---
 
@@ -224,7 +226,7 @@ $$
 
 ### 02 · 阈值实验室 · Precision 与 Recall
 
-固定 17 条预测，一个 0–100 的置信度阈值滑块（默认 50）。动一下：已采纳 k/17、TP / FP / FN 计数、Precision / Recall / F1 大数字、17 个按置信度排好的 ✓/✗ 小方块，还有那张会跟着走的 PR 曲线，全都实时变。按「▶ 自动扫描阈值」，看跷跷板来回摆。默认 50 时 P = R = F1 = 0.67，全点插值 AP = 0.78。
+固定 17 条预测，一个 0–100 的置信度阈值滑块（默认 50）。动一下：已采纳 k/17、TP / FP / FN 计数、Precision / Recall / F1 大数字、17 根按置信度排好的 ✓/✗ 竖条，还有那张会跟着走的 PR 曲线，全都实时变。按「▶ 自动扫描阈值」，看跷跷板来回摆。默认 50 时 P = R = F1 = 0.67，全点插值 AP = 0.78。
 
 ![阈值实验室：拖动置信度阈值，看 Precision、Recall 与 PR 曲线实时变化](assets/screenshot-threshold.png)
 
@@ -272,8 +274,8 @@ IoU/
 │   ├── favicon.svg         站点图标
 │   ├── metrics-map.svg     README 用的指标关系图
 │   ├── screenshot-hero.png        README 首屏截图
-│   ├── screenshot-threshold.png   README 阈值实验室截图
-│   └── 四部分.png          旧版示意图（保留）
+│   ├── screenshot-iou.png         README IoU 实验室截图
+│   └── screenshot-threshold.png   README 阈值实验室截图
 ├── LICENSE
 └── README.md
 ```
