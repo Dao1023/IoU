@@ -244,15 +244,17 @@
     var all = [];
     res.classes.forEach(function (c) {
       c.predictions.forEach(function (p) { all.push(p); });
+      var keptEl = document.querySelector('[data-kept-for="' + c.key + '"]');
+      if (keptEl) { keptEl.textContent = String(c.kept); }
     });
     all.sort(function (x, y) { return y.score - x.score || x.id - y.id; });
 
     all.forEach(function (p) {
       var bar = confBars[p.id];
       if (!bar) { return; }
-      var x = clamp((100 - p.score) / 50 * 100, 0, 100);
-      bar.style.left = 'calc(' + x.toFixed(2) + '% - 2px)';
-      bar.style.height = Math.max(8, (p.score / 100) * 100).toFixed(1) + '%';
+      var x = clamp(100 - p.score, 0, 100);
+      bar.style.left = x.toFixed(2) + '%';
+      bar.style.height = (35 + (p.score / 100) * 55).toFixed(1) + '%';
       bar.classList.toggle('is-miss', !p.hit);
       bar.classList.toggle('is-dim', !p.adopted);
       bar.classList.toggle('is-active', p.active);
@@ -262,21 +264,23 @@
 
     var line = $('confThresholdLine');
     if (line) {
-      var lx = clamp((100 - res.conf) / 50 * 100, 0, 100);
+      var lx = clamp(100 - res.conf, 0, 100);
       line.style.left = lx.toFixed(2) + '%';
       line.setAttribute('data-label', 'c ' + res.conf);
+      line.classList.toggle('is-right', lx > 82);
+      line.classList.toggle('is-left', lx < 18);
     }
     var activeBar = null;
     all.forEach(function (p) { if (p.active) { activeBar = p; } });
     var activeLabel = $('confActiveLabel');
     if (activeLabel && activeBar) {
-      activeLabel.style.left = clamp((100 - activeBar.score) / 50 * 100, 0, 100).toFixed(2) + '%';
-      activeLabel.textContent = '活 ' + activeBar.score;
+      activeLabel.textContent = '活 #' + activeBar.id + ' · 分数固定 ' + activeBar.score;
     }
     $('confidenceStrip').setAttribute('aria-label',
-      M.PREDICTIONS.length + ' 条预测的置信度条带；置信度门槛 ' + res.conf +
-      '：全部类别采纳 ' + allKept + '/' + M.PREDICTIONS.length +
-      ' 条，猫类采纳 ' + a.kept + '/' + a.predictions.length + ' 条');
+      '四类各 48 条、共 ' + M.PREDICTIONS.length + ' 条预测的置信度分布，按置信度从 100 到 0 排列；置信度门槛 c ' +
+      res.conf + '：' + res.classes.map(function (c) {
+        return c.label + ' ' + c.kept + '/' + c.predictions.length + ' 条采纳';
+      }).join('，') + '。');
     var countsEl = document.querySelector('.confidence-counts');
     if (countsEl) {
       countsEl.setAttribute('aria-label',
@@ -287,21 +291,27 @@
   function buildConfidenceStrip() {
     var strip = $('confidenceStrip');
     strip.innerHTML = '';
-    M.PREDICTIONS.slice().sort(function (a, b) { return b.score - a.score; }).forEach(function (p) {
-      var bar = document.createElement('span');
-      bar.className = 'conf-bar';
-      bar.setAttribute('data-pred', String(p.id));
-      strip.appendChild(bar);
-      confBars[p.id] = bar;
+    confBars = {};
+    M.CLASSES.forEach(function (c) {
+      var preds = M.PREDICTIONS.filter(function (p) { return p.cls === c.key; })
+        .sort(function (a, b) { return b.score - a.score || a.id - b.id; });
+      var row = document.createElement('div');
+      row.className = 'conf-row';
+      row.setAttribute('data-class', c.key);
+      row.innerHTML =
+        '<span class="conf-cat"><b>' + c.label + '</b><small>' + c.en + '</small></span>' +
+        '<div class="conf-track" data-conf-track></div>' +
+        '<span class="conf-kept"><b data-kept-for="' + c.key + '">0</b><span>/' + preds.length + '</span><small>采纳</small></span>';
+      var track = row.querySelector('.conf-track');
+      preds.forEach(function (p) {
+        var bar = document.createElement('span');
+        bar.className = 'conf-bar';
+        bar.setAttribute('data-pred', String(p.id));
+        track.appendChild(bar);
+        confBars[p.id] = bar;
+      });
+      strip.appendChild(row);
     });
-    var line = document.createElement('span');
-    line.className = 'conf-threshold-line';
-    line.id = 'confThresholdLine';
-    strip.appendChild(line);
-    var label = document.createElement('span');
-    label.className = 'conf-active-label';
-    label.id = 'confActiveLabel';
-    strip.appendChild(label);
   }
 
   /* ------------------------------------------------------------ PR / AP */
@@ -459,7 +469,7 @@
         '→' + fmt(b.activeClassResult.ap, 3) + '，mAP 同步重算。';
     }
     if (cause === 'reset') {
-      return '已重置：IoU 0.5625 · τ 0.50 · c 65；猫回到 TP 3 / FP 1 / FN 0。';
+      return '已重置：IoU 0.5625 · τ 0.50 · c 65；猫回到 TP 15 / FP 5 / FN 15。';
     }
     if (cause === 'resize') {
       return '预测框缩放至 ' + b.pred.w.toFixed(1) + '×' + b.pred.h.toFixed(1) +
@@ -685,23 +695,23 @@
       body: '<p>置信度门槛 c 决定哪些预测被<span class="note-em">采纳</span>。在采纳的预测里，命中是 TP、误报是 FP；没被任何预测匹配上的 GT 是 FN。</p>' +
         '<code class="note-formula">P = TP / (TP + FP)  报得准\nR = TP / (TP + FN)  找得全\nF1 = 2PR / (P + R)  两端平衡</code>' +
         '<p>c 只移动当前工作点，不改变 AP：AP 的曲线本来就把所有 c 扫过一遍。所以拉动 c 时，P/R/F1 会动，AP 和 mAP 不动。</p>' +
-        '<p class="note-sample">教学小样本：每类 3 个 GT（共 12 个）、全类 17 条预测（猫 5 条）。这些数字用于练习推导，不是真实评测基准。</p>'
+        '<p class="note-sample">合成检测集：每类 30 个 GT（共 120 个）、全类 192 条预测（每类 48 条）。这些数字用于练习推导，不是真实评测基准。</p>'
     },
     pr: {
       eyebrow: '05 / PR → AP',
       title: 'AP 是 PR 曲线下的面积',
-      body: '<p>把 17 条预测按置信度从高到低排队，每放行一条就得到一个 (Recall, Precision) 点。把点连成包络曲线，<span class="note-em">AP</span> 就是这条曲线下的<span class="note-em">面积</span>。</p>' +
+      body: '<p>把当前类的 48 条预测按置信度从高到低排队，每放行一条就得到一个 (Recall, Precision) 点。把点连成包络曲线，<span class="note-em">AP</span> 就是这条曲线下的<span class="note-em">面积</span>。</p>' +
         '<code class="note-formula">P_interp(r) = max P(r′),  r′ ≥ r\nAP = Σ (Rₙ − Rₙ₋₁) · Pₙ</code>' +
-        '<p>本页使用 VOC 全点插值：某个召回率处的精度，取所有不低于该召回率处的最大精度。例如猫在 R = 2/3 的包络精度为 0.750，而不是该点的原始 0.667。</p>' +
+        '<p>本页使用 VOC 全点插值：某个召回率处的精度，取所有不低于该召回率处的最大精度。例如猫在 R = 0.500 的包络精度为 0.789，而不是该点的原始值。</p>' +
         '<p>十字准星是当前置信度门槛 c 的工作点；拖动 c 时准星移动，但 AP 面积保持不变。</p>' +
-        '<p class="note-sample">教学小样本：每类只有 3 个 GT、猫 5 条预测，所以 PR 曲线只有 recall 0、1/3、2/3、1 这几个点。点少是刻意简化，不是真实评测曲线。</p>'
+        '<p class="note-sample">合成检测集：每类 30 个 GT、48 条预测，所以 PR 曲线比小样本密；但仍是用于推导的合成数据，不是真实评测曲线。</p>'
     },
     map: {
       eyebrow: '06 / MEAN',
       title: 'mAP 是四类 AP 的算术平均',
       body: '<p>猫、狗、汽车、行人各有一条 PR 曲线、各有一个 AP。把它们相加再除以 4，就得到 <span class="note-em">mAP@0.50</span>。</p>' +
-        '<code class="note-formula">mAP = (AP猫 + AP狗 + AP车 + AP人) / 4\n    = (0.833 + 0.750 + 0.917 + 0.556) / 4\n    = 0.764</code>' +
-        '<p>平均线是四类的共同基准。当前类是猫；把预测框拖到 IoU &lt; 0.50，猫的 AP 降到 0.500，mAP 跟着降到 0.681。</p>' +
+        '<code class="note-formula">mAP = (AP猫 + AP狗 + AP车 + AP人) / 4\n    = (0.794 + 0.451 + 0.690 + 0.487) / 4\n    = 0.606</code>' +
+        '<p>平均线是四类的共同基准。当前类是猫；拖动预测框会改变猫的 IoU，判定变化后猫 AP 与四类 mAP 一起重算，不是固定值。</p>' +
         '<p>注意：06 的四根柱是四类各自的 AP，不是四个 IoU；mAP@0.50 只表示四类都在同一个 τ = 0.50 下计算后再算术平均。真实 COCO 主指标 mAP@[.50:.95] 是在 .50 到 .95 十个 IoU 阈值上各算一次 mAP 再平均，本站只有一个 τ 滑块，展示的是单阈值教学版。</p>'
     }
   };
