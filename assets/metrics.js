@@ -211,6 +211,19 @@
       });
       rows.sort(function (a, b) { return b.score - a.score || a.id - b.id; });
 
+      /* One-to-one matching against the GT_PER_CLASS slots: a GT slot can
+         match at most one prediction. Walk predictions in rank order; after
+         GT_PER_CLASS eligible predictions have matched, any later eligible
+         prediction is a false positive. This keeps recall <= 1 and FN >= 0. */
+      var matched = 0;
+      rows.forEach(function (p) {
+        if (p.hit && matched < GT_PER_CLASS) {
+          matched += 1;
+        } else {
+          p.hit = false;
+        }
+      });
+
       var tpAll = 0;
       var fpAll = 0;
       var raw = rows.map(function (p) {

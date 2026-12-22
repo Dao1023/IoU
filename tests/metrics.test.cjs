@@ -256,3 +256,127 @@ test('evaluate normalizes tau and conf to their slider ranges and defaults', () 
   assert.equal(typeof M.clamp, 'function');
   assert.equal(M.clamp(5, 0, 1), 1);
 });
+
+test('caps per-class matches at the three GT slots when tau is low', () => {
+  const r = M.evaluate({ tau: 0.30 });
+  const byKey = Object.fromEntries(r.classes.map((c) => [c.key, c]));
+
+  assert.deepEqual(byKey.cat.predictions.map((p) => p.hit), [true, true, true, false, false]);
+  assert.deepEqual(byKey.dog.predictions.map((p) => p.hit), [true, true, true, false]);
+  assert.deepEqual(byKey.car.predictions.map((p) => p.hit), [true, true, true, false]);
+  assert.deepEqual(byKey.person.predictions.map((p) => p.hit), [true, true, true, false]);
+
+  for (const c of r.classes) {
+    assert.equal(c.tp, 3);
+    assert.equal(c.fn, 0);
+    assert.equal(c.predictions.filter((p) => p.hit).length, 3);
+    close(c.ap, 1);
+  }
+  close(r.map, 1);
+
+  const cat = r.activeClassResult;
+  assert.deepEqual([cat.tp, cat.fp, cat.fn, cat.kept], [3, 1, 0, 4]);
+  close(cat.precision, 0.75);
+  close(cat.recall, 1);
+  close(cat.f1, 6 / 7);
+});
+
+test('tau .43 and .44 use the capped hits consistently for AP and working points', () => {
+  const at43 = M.evaluate({ tau: 0.43 });
+  const c43 = Object.fromEntries(at43.classes.map((c) => [c.key, c]));
+  assert.deepEqual(c43.cat.predictions.map((p) => p.hit), [true, false, true, true, false]);
+  assert.deepEqual(c43.dog.predictions.map((p) => p.hit), [true, true, true, false]);
+  assert.deepEqual(c43.car.predictions.map((p) => p.hit), [true, true, true, false]);
+  assert.deepEqual(c43.person.predictions.map((p) => p.hit), [true, false, true, false]);
+  close(c43.cat.ap, 5 / 6);
+  close(c43.dog.ap, 1);
+  close(c43.car.ap, 1);
+  close(c43.person.ap, 5 / 9);
+  close(at43.map, 61 / 72);
+
+  const at44 = M.evaluate({ tau: 0.44 });
+  const c44 = Object.fromEntries(at44.classes.map((c) => [c.key, c]));
+  assert.deepEqual(c44.cat.predictions.map((p) => p.hit), [true, false, true, true, false]);
+  assert.deepEqual(c44.dog.predictions.map((p) => p.hit), [false, true, true, true]);
+  assert.deepEqual(c44.car.predictions.map((p) => p.hit), [true, true, true, false]);
+  assert.deepEqual(c44.person.predictions.map((p) => p.hit), [true, false, true, false]);
+  close(c44.cat.ap, 5 / 6);
+  close(c44.dog.ap, 3 / 4);
+  close(c44.car.ap, 1);
+  close(c44.person.ap, 5 / 9);
+  close(at44.map, 113 / 144);
+
+  for (const res of [at43, at44]) {
+    for (const c of res.classes) {
+      const hits = c.predictions.filter((p) => p.hit).length;
+      assert.ok(hits <= 3);
+      assert.equal(c.raw[c.raw.length - 1].tp, hits);
+      assert.equal(c.tp, c.predictions.filter((p) => p.hit && p.adopted).length);
+      assert.equal(c.fp, c.predictions.filter((p) => !p.hit && p.adopted).length);
+      assert.equal(c.fn, 3 - c.tp);
+    }
+  }
+
+  const at8 = M.evaluate({ tau: 0.8 });
+  close(at8.classes[0].ap, 1 / 3);
+  close(at8.classes[1].ap, 1 / 6);
+  close(at8.classes[2].ap, 1 / 6);
+  close(at8.classes[3].ap, 0);
+  close(at8.map, 1 / 6);
+});
+
+test('capped matching keeps every metric bounded across the tau/conf sweep', () => {
+  let cases = 0;
+  for (let ti = 30; ti <= 90; ti += 1) {
+    const tau = ti / 100;
+    for (const conf of [0, 50, 65, 85]) {
+      const r = M.evaluate({ tau, conf });
+      cases += 1;
+      assert.ok(Number.isFinite(r.map) && r.map >= 0 && r.map <= 1, 'mAP at tau ' + tau + ', conf ' + conf);
+
+      for (const c of r.classes) {
+        assert.ok(Number.isInteger(c.tp) && c.tp >= 0 && c.tp <= 3, c.key + ' TP bounds');
+        assert.ok(Number.isInteger(c.fp) && c.fp >= 0, c.key + ' FP bounds');
+        assert.ok(Number.isInteger(c.fn) && c.fn >= 0, c.key + ' FN bounds');
+        assert.ok(c.kept >= 0 && c.kept === c.tp + c.fp, c.key + ' kept');
+        assert.equal(c.tp + c.fn, 3, c.key + ' GT conservation');
+        for (const [name, value] of Object.entries({
+          precision: c.precision,
+          recall: c.recall,
+          f1: c.f1,
+          ap: c.ap
+        })) {
+          assert.ok(Number.isFinite(value) && value >= 0 && value <= 1, c.key + ' ' + name + ' bounds');
+        }
+        assert.equal(c.workingPoint.tp, c.tp);
+        assert.equal(c.workingPoint.fp, c.fp);
+        assert.equal(c.workingPoint.fn, c.fn);
+        assert.equal(c.workingPoint.precision, c.precision);
+        assert.equal(c.workingPoint.recall, c.recall);
+        assert.equal(c.workingPoint.f1, c.f1);
+
+        const hits = c.predictions.filter((p) => p.hit).length;
+        assert.ok(hits <= 3, c.key + ' hit count capped');
+        assert.equal(c.raw[c.raw.length - 1].tp, hits);
+        assert.equal(c.tp, c.predictions.filter((p) => p.hit && p.adopted).length);
+        assert.equal(c.fp, c.predictions.filter((p) => !p.hit && p.adopted).length);
+
+        let prevRecall = -1;
+        for (const point of c.curve) {
+          assert.ok(Number.isFinite(point.recall) && point.recall >= 0 && point.recall <= 1);
+          assert.ok(Number.isFinite(point.precision) && point.precision >= 0 && point.precision <= 1);
+          assert.ok(point.recall >= prevRecall, c.key + ' curve recall must be nondecreasing');
+          prevRecall = point.recall;
+        }
+        let prevRawRecall = -1;
+        for (const point of c.raw) {
+          assert.ok(Number.isFinite(point.recall) && point.recall >= 0 && point.recall <= 1);
+          assert.ok(Number.isFinite(point.precision) && point.precision >= 0 && point.precision <= 1);
+          assert.ok(point.recall >= prevRawRecall, c.key + ' raw recall must be nondecreasing');
+          prevRawRecall = point.recall;
+        }
+      }
+    }
+  }
+  assert.equal(cases, 61 * 4);
+});
