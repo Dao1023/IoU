@@ -2,691 +2,373 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CV METRICS LAB · 计算机视觉指标图鉴</title>
-  <meta name="description" content="一页式、可交互的计算机视觉检测指标图鉴：拖一拖框理解 IoU，拉一拉阈值看懂 Precision、Recall、F1、AP 与 mAP。纯静态、零依赖。">
-  <meta name="theme-color" content="#f6f3ea">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>指标推导台 · Metric Derivation Desk</title>
+  <meta name="description" content="只拖一只预测框，沿一条因果链看 IoU 如何长成 Precision、Recall、F1、AP 与 mAP。">
+  <meta name="theme-color" content="#F2EEE4">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/style.css">
   <script src="assets/metrics.js" defer></script>
   <script src="assets/app.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">跳到正文</a>
-  <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
-
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="brand" href="#top" aria-label="CV METRICS LAB — 回到首页">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 30 30" focusable="false">
-            <rect x="2.5" y="8" width="16" height="16" rx="2" fill="#16a34a" opacity=".8"></rect>
-            <rect x="11" y="3.5" width="16" height="16" rx="2" fill="none" stroke="#15171c" stroke-width="1.6"></rect>
-            <rect x="11" y="3.5" width="7.5" height="7.5" rx="1" fill="#d9ff43"></rect>
-          </svg>
+  <a class="skip-link" href="#board">跳到推导台</a>
+  <div id="app" data-stage="1">
+    <header class="topbar">
+      <div class="brand" aria-label="指标推导台 Metric Derivation Desk">
+        <svg class="brand-mark" viewBox="0 0 34 26" aria-hidden="true" focusable="false">
+          <rect x="1" y="6" width="19" height="19" rx="1.5" fill="#C99A2E" fill-opacity=".18" stroke="#A8741A" stroke-width="1.1"></rect>
+          <rect x="13" y="1" width="20" height="19" rx="1.5" fill="#D95D4F" fill-opacity=".13" stroke="#C8553D" stroke-width="1.1"></rect>
+          <rect x="13" y="6" width="7" height="14" fill="#2F7D6D" fill-opacity=".55"></rect>
+        </svg>
+        <span class="brand-copy">
+          <strong>指标推导台</strong>
+          <small>METRIC DERIVATION DESK</small>
         </span>
-        <span class="brand-text">
-          <span class="brand-en">CV METRICS LAB</span>
-          <span class="brand-zh">计算机视觉指标图鉴</span>
-        </span>
-      </a>
-      <nav class="site-nav" aria-label="章节导航">
-        <a href="#iou"><span>01</span>IoU</a>
-        <a href="#pr"><span>02</span>Precision·Recall</a>
-        <a href="#map"><span>03</span>AP·mAP</a>
-        <a href="#atlas"><span>04</span>关系图</a>
-        <a href="#glossary"><span>05</span>词典</a>
-      </nav>
-    </div>
-  </header>
+      </div>
+      <p class="topbar-narration" id="liveNarration" aria-live="polite">拖动一只框，看指标如何彼此牵动。</p>
+      <div class="topbar-tools">
+        <span class="status-chip"><i aria-hidden="true"></i><span id="hudState">IoU 0.5625 · TP</span></span>
+        <button class="reset-btn" id="resetBtn" type="button" title="恢复初始状态">
+          <span aria-hidden="true">↺</span> 重置 <kbd>R</kbd>
+        </button>
+      </div>
+    </header>
 
-  <main id="main" tabindex="-1">
-    <div class="wrap">
-      <section class="hero" id="top" aria-labelledby="hero-title">
-        <div class="hero-copy">
-          <p class="kicker"><span class="dot"></span>Field guide · 2026 edition</p>
-          <h1 id="hero-title">把目标检测的<br><span class="hl">指标</span>看明白。</h1>
-          <p class="lede">不用背定义。拖一拖框、拉一拉阈值，看 IoU、Precision、Recall、F1、AP、mAP 怎样在眼前变化、彼此咬合。五分钟，从「听过」到「真的懂」。</p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="#iou">开始上手 <span aria-hidden="true">↓</span></a>
-            <a class="btn btn-ghost" href="#atlas">先看关系图 <span aria-hidden="true">→</span></a>
-          </div>
-          <p class="hero-meta">
-            <span>3 个可玩实验</span>
-            <span>17 个术语</span>
-            <span>0 外部依赖</span>
-          </p>
-        </div>
-
-        <figure class="hero-figure" aria-labelledby="hero-figure-caption">
-          <div class="figure-head">
-            <span>Figure 00</span>
-            <span>Static sample</span>
-          </div>
-          <svg class="figure-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-            <defs>
-              <pattern id="hero-grid" width="10" height="10" patternUnits="userSpaceOnUse">
-                <path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(21,23,28,.12)" stroke-width=".3"></path>
-              </pattern>
-            </defs>
-            <rect width="100" height="100" fill="url(#hero-grid)"></rect>
-            <rect x="24" y="28" width="36" height="32" fill="#d9ff43" opacity=".65"></rect>
-            <rect x="20" y="20" width="40" height="40" fill="rgba(22,163,74,.13)" stroke="#16a34a" stroke-width=".9"></rect>
-            <rect x="24" y="28" width="40" height="40" fill="rgba(249,115,22,.14)" stroke="#f97316" stroke-width=".9"></rect>
-            <text x="21.5" y="17.5" font-family="Consolas, monospace" font-size="3.2" fill="#0b6b32">GT</text>
-            <text x="65" y="71.5" font-family="Consolas, monospace" font-size="3.2" fill="#b8430b">PRED</text>
-          </svg>
-          <figcaption class="hero-score" id="hero-figure-caption">
-            <span class="hero-score-label">
-              IoU · 交并比
-              <strong>两个框的重合程度</strong>
-            </span>
-            <span class="hero-score-number">0.56</span>
-          </figcaption>
-          <p class="hero-score-note">交集面积 ÷ 并集面积<br>0 完全错过 · 1 完全重合</p>
-        </figure>
-      </section>
-    </div>
-
-    <section class="section" id="iou" aria-labelledby="iou-title">
-      <div class="wrap">
-        <div class="section-head">
-          <div class="section-index" aria-hidden="true">01</div>
-          <div>
-            <p class="kicker"><span class="dot"></span>框上实验室 · Intersection over Union</p>
-            <h2 id="iou-title">两个框，到底有多重合？</h2>
-            <p class="section-lede">IoU 只做一件事：把「预测框」和「真值框」的交集面积，除以它们的并集面积。0 是完全错过，1 是严丝合缝。拖动下面两个框，所有读数会跟着变。</p>
-          </div>
-        </div>
-
-        <div class="lab-grid">
-          <div class="panel canvas-panel">
-            <div class="panel-topline">
-              <span>Fig. 01 · 拖动框 / 拖右下角把手缩放</span>
-              <div class="box-switch" role="group" aria-label="选择键盘操作的框">
-                <button type="button" data-box-select="gt" aria-pressed="false"><span class="swatch swatch-gt"></span>真值 GT</button>
-                <button type="button" data-box-select="pred" aria-pressed="true"><span class="swatch swatch-pred"></span>预测 Pred</button>
-              </div>
-            </div>
-
-            <div class="iou-stage">
-              <svg id="iouCanvas" viewBox="0 0 100 100" tabindex="0" role="application" aria-label="IoU 交互画布。使用方向键移动当前选中的框，按住 Shift 每次移动 5 个单位；也可以用鼠标或触摸拖动框和右下角的缩放手柄。" aria-describedby="iouHint iouLive">
-                <title>IoU 交互画布</title>
-                <desc>可拖动真值框和预测框，并拖动右下角手柄缩放，实时观察交并比与判定结果。</desc>
+    <main class="board" id="board">
+      <div class="board-row board-row--a">
+        <section class="panel panel--geometry" data-stage-panel="1" aria-labelledby="stage1Title">
+          <header class="panel-head">
+            <div class="panel-id"><span class="num">01</span><span class="slash">/</span><span class="en">GEOMETRY</span></div>
+            <h2 id="stage1Title">框的重叠</h2>
+            <span class="flow-hint" aria-hidden="true">→ 02</span>
+            <button class="note-btn" type="button" data-note="geometry" aria-label="打开几何与 IoU 的推导注脚">?</button>
+          </header>
+          <div class="geometry-body">
+            <div class="canvas-wrap">
+              <svg id="iouSvg" viewBox="0 0 100 100" tabindex="0" role="application"
+                   aria-label="IoU 画布。拖动预测框移动，拖右下角手柄缩放；方向键移动，Alt 加方向键缩放，按住 Shift 加速。"
+                   aria-describedby="canvasHint">
+                <title>可拖动的交并比画布</title>
+                <desc>暖黄矩形是真值框，珊瑚红矩形是预测框，重叠部分为松石绿。画布坐标从 0 到 100。</desc>
                 <defs>
-                  <pattern id="iou-grid" width="10" height="10" patternUnits="userSpaceOnUse">
-                    <path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(21,23,28,.1)" stroke-width=".3"></path>
+                  <pattern id="gridMinor" width="5" height="5" patternUnits="userSpaceOnUse">
+                    <path d="M5 0H0V5" fill="none" stroke="#17231E" stroke-opacity=".055" stroke-width=".25"></path>
                   </pattern>
-                  <pattern id="iou-grid-major" width="50" height="50" patternUnits="userSpaceOnUse">
-                    <path d="M 50 0 L 0 0 0 50" fill="none" stroke="rgba(21,23,28,.16)" stroke-width=".45"></path>
+                  <pattern id="gridMajor" width="20" height="20" patternUnits="userSpaceOnUse">
+                    <path d="M20 0H0V20" fill="none" stroke="#17231E" stroke-opacity=".12" stroke-width=".38"></path>
+                  </pattern>
+                  <pattern id="interHatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <line x1="0" y1="0" x2="0" y2="3" stroke="#17231E" stroke-opacity=".18" stroke-width=".28"></line>
                   </pattern>
                 </defs>
-                <rect width="100" height="100" fill="url(#iou-grid)"></rect>
-                <rect width="100" height="100" fill="url(#iou-grid-major)"></rect>
-                <rect id="interRect" class="iou-intersection" x="24" y="28" width="36" height="32"></rect>
-                <g class="box-group">
-                  <rect id="gtBox" class="iou-box" data-box="gt" x="20" y="20" width="40" height="40" fill="rgba(22,163,74,.13)" stroke="#16a34a" stroke-width=".85"></rect>
-                  <rect id="gtHandle" class="iou-handle" data-handle="gt" x="56.4" y="56.4" width="3.6" height="3.6" rx=".5"></rect>
+                <rect class="canvas-paper" width="100" height="100"></rect>
+                <rect width="100" height="100" fill="url(#gridMinor)"></rect>
+                <rect width="100" height="100" fill="url(#gridMajor)"></rect>
+                <rect id="interRect" class="inter-rect" x="24" y="28" width="36" height="32"></rect>
+                <rect id="interHatchRect" x="24" y="28" width="36" height="32" fill="url(#interHatch)" pointer-events="none"></rect>
+                <rect id="gtBox" class="gt-box" x="20" y="20" width="40" height="40"></rect>
+                <rect id="predBox" class="pred-box" x="24" y="28" width="40" height="40" tabindex="-1"></rect>
+                <text id="gtLabel" class="box-label box-label--gt" x="21.4" y="17.2">GT 真值</text>
+                <text id="predLabel" class="box-label box-label--pred" x="65" y="72.4">PRED 预测</text>
+                <text id="interLabel" class="inter-label" x="42" y="46">∩</text>
+                <g id="predResize" class="resize-handle" aria-hidden="true">
+                  <rect x="-2.4" y="-2.4" width="6.4" height="6.4" rx="1.1"></rect>
+                  <path d="M-1.7 2.2 L2.2 -1.7 M-0.1 2.2 L2.2 0"></path>
                 </g>
-                <g class="box-group">
-                  <rect id="predBox" class="iou-box is-selected" data-box="pred" x="24" y="28" width="40" height="40" fill="rgba(249,115,22,.14)" stroke="#f97316" stroke-width=".85"></rect>
-                  <rect id="predHandle" class="iou-handle" data-handle="pred" x="60.4" y="64.4" width="3.6" height="3.6" rx=".5"></rect>
-                </g>
+                <text class="axis-tick axis-tick--tl" x="2.4" y="96.8">0</text>
+                <text class="axis-tick axis-tick--br" x="97.6" y="5.2" text-anchor="end">100</text>
+                <g class="canvas-corner canvas-corner--tl" aria-hidden="true"><path d="M0 5V0H5"></path></g>
+                <g class="canvas-corner canvas-corner--br" aria-hidden="true"><path d="M95 100H100V95"></path></g>
               </svg>
-              <span class="axis-label axis-label-tl" aria-hidden="true">0, 0</span>
-              <span class="axis-label axis-label-br" aria-hidden="true">100, 100</span>
+              <span class="drag-callout" aria-hidden="true"><b>拖我</b><small>DRAG</small></span>
             </div>
-
-            <div class="presets" role="group" aria-label="预设框位置">
-              <button type="button" class="preset" data-preset="perfect" aria-pressed="false">完美命中</button>
-              <button type="button" class="preset" data-preset="offset" aria-pressed="true">差一点（默认）</button>
-              <button type="button" class="preset" data-preset="large" aria-pressed="false">框太大</button>
-              <button type="button" class="preset" data-preset="small" aria-pressed="false">框太小</button>
-              <button type="button" class="preset" data-preset="miss" aria-pressed="false">完全错过</button>
-            </div>
-
-            <p class="canvas-hint" id="iouHint">拖动任一框移动；拖右下角方块缩放。键盘：<kbd>Tab</kbd> 聚焦画布，用 <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> 移动当前框，<kbd>Shift</kbd> + 方向键每次 5 个单位。</p>
-            <p class="sr-only" id="iouLive" aria-live="polite">IoU 0.56，Precision 0.72，Recall 0.72，F1 0.72。</p>
+            <aside class="geometry-rail">
+              <p class="rail-kicker">LIVE OBJECT</p>
+              <p class="rail-subject">猫 <span>/ cat</span> <b>84</b></p>
+              <p class="rail-iou"><span id="railIou">0.5625</span><small>IoU</small></p>
+              <div class="rail-legend" aria-label="图例">
+                <span><i class="swatch swatch--gt"></i>GT 真值</span>
+                <span><i class="swatch swatch--pred"></i>PRED 预测</span>
+                <span><i class="swatch swatch--inter"></i>∩ 交集</span>
+              </div>
+              <p class="rail-hint" id="canvasHint">拖框移动 · 右下角缩放<br><kbd>⌥</kbd> + 方向键改大小 · <kbd>⇧</kbd> 加速</p>
+            </aside>
           </div>
+          <div class="presets" role="group" aria-label="几何场景预设">
+            <span class="presets-label">SCENARIOS</span>
+            <button type="button" class="preset" data-preset="perfect">完美命中</button>
+            <button type="button" class="preset" data-preset="slight" aria-pressed="true">差一点</button>
+            <button type="button" class="preset" data-preset="large">框太大</button>
+            <button type="button" class="preset" data-preset="small">框太小</button>
+            <button type="button" class="preset" data-preset="missed">擦肩而过</button>
+          </div>
+        </section>
 
-          <div class="panel instrument">
-            <div class="panel-topline">
-              <span>Live readout · 单框面积模型</span>
-              <span>100 × 100</span>
+        <section class="panel panel--ledger" data-stage-panel="2" aria-labelledby="stage2Title">
+          <header class="panel-head">
+            <div class="panel-id"><span class="num">02</span><span class="slash">/</span><span class="en">OVERLAP → IoU</span></div>
+            <h2 id="stage2Title">面积账本</h2>
+            <span class="flow-hint" aria-hidden="true">→ 03</span>
+            <button class="note-btn" type="button" data-note="iou" aria-label="打开面积与 IoU 的推导注脚">?</button>
+          </header>
+          <div class="ledger-body">
+            <div class="ledger-left">
+              <div class="ledger-equation">
+                <span class="eq-part"><small>交集</small><b id="interArea">1152</b></span>
+                <span class="eq-op">÷</span>
+                <span class="eq-part"><small>并集</small><b id="unionArea">2048</b></span>
+                <span class="eq-op">=</span>
+                <span class="eq-out" id="iouFormula">0.5625</span>
+              </div>
+              <div class="area-stack" role="img" aria-label="面积账本堆叠条">
+                <span class="stack-seg stack-seg--gtonly" id="stackGtOnly"></span>
+                <span class="stack-seg stack-seg--inter" id="stackInter"></span>
+                <span class="stack-seg stack-seg--predonly" id="stackPredOnly"></span>
+              </div>
+              <div class="stack-scale" aria-hidden="true"><span>0</span><span>UNION</span><span id="stackUnion">2048 u²</span></div>
+              <dl class="ledger-rows">
+                <div><dt>GT 面积</dt><dd id="gtArea">1600</dd></div>
+                <div><dt>PRED 面积</dt><dd id="predArea">1600</dd></div>
+                <div><dt>GT 独有</dt><dd id="gtOnly">448</dd></div>
+                <div><dt>PRED 独有</dt><dd id="predOnly">448</dd></div>
+              </dl>
+              <div class="ledger-identity" aria-label="面积恒等式">
+                <span class="identity-label">AREA IDENTITY</span>
+                <span class="identity-eq"><b id="sumGtOnly">448</b> + <b id="sumInter">1152</b> + <b id="sumPredOnly">448</b> = <b id="sumUnion">2048</b> <small>u²</small></span>
+              </div>
+              <p class="ledger-insight">两个框的重叠，被压成一个 0–1 的数——<em>交并比</em>。</p>
+              <p class="ledger-note">坐标 0–100 · 单位 u² · 交集同时计入两侧</p>
             </div>
-
-            <span class="readout-label">IoU · 交并比</span>
-            <div class="readout-big">
-              <strong id="iouValue">0.56</strong>
-              <span class="denom">/ 1.00</span>
-            </div>
-            <div class="meter" role="img" aria-label="IoU 0.56，判定阈值 0.50">
-              <span class="meter-fill" id="iouMeterFill" style="width:56.25%"></span>
-              <span class="meter-mark" id="iouMeterMark" style="left:50%"></span>
-            </div>
-            <div class="meter-scale" aria-hidden="true"><span>0</span><span>0.5</span><span>1</span></div>
-            <p class="readout-formula" id="iouFormula">交 1152 ÷ 并 2048 = 0.5625</p>
-
-            <dl class="metric-trio">
-              <div class="mini-metric">
-                <dt>Precision</dt>
-                <dd id="iouP">0.72</dd>
+            <div class="iou-dial">
+              <svg id="iouRing" viewBox="0 0 120 120" role="img" aria-label="IoU 环形读数">
+                <circle class="ring-track" cx="60" cy="60" r="49"></circle>
+                <circle class="ring-progress" id="iouRingProgress" cx="60" cy="60" r="49"></circle>
+                <circle class="ring-tick" cx="60" cy="11" r="1.4"></circle>
+              </svg>
+              <div class="dial-center">
+                <span class="dial-label">IoU</span>
+                <span id="iouValue" class="dial-value">0.5625</span>
+                <span class="dial-caption" id="iouPercent">56.3%</span>
               </div>
-              <div class="mini-metric">
-                <dt>Recall</dt>
-                <dd id="iouR">0.72</dd>
-              </div>
-              <div class="mini-metric">
-                <dt>F1</dt>
-                <dd id="iouF1">0.72</dd>
-              </div>
-            </dl>
-
-            <dl class="ledger">
-              <div class="l-tp">
-                <dt>TP · 交集</dt>
-                <dd id="ledgerTP">1152</dd>
-              </div>
-              <div class="l-fp">
-                <dt>FP · 多报</dt>
-                <dd id="ledgerFP">448</dd>
-              </div>
-              <div class="l-fn">
-                <dt>FN · 漏报</dt>
-                <dd id="ledgerFN">448</dd>
-              </div>
-              <div class="l-tn">
-                <dt>TN · 背景</dt>
-                <dd id="ledgerTN">7952</dd>
-              </div>
-            </dl>
-            <p class="ledger-note">单位：坐标平方 · 画布面积 10,000</p>
-
-            <p class="dice-line">Dice = 2 · IoU / (1 + IoU) = <strong id="diceValue">0.72</strong></p>
-
-            <div class="threshold-block">
-              <div class="threshold-head">
-                <label for="iouThreshold">TP 判定阈值</label>
-                <output id="iouThresholdOut" for="iouThreshold">0.50</output>
-              </div>
-              <input type="range" id="iouThreshold" min="5" max="95" step="1" value="50" aria-describedby="iouDecision">
-              <div class="threshold-scale" aria-hidden="true"><span>0.05</span><span>0.95</span></div>
-              <p class="decision is-tp" id="iouDecision"><span class="decision-dot" aria-hidden="true"></span><span>IoU 0.56 ≥ 0.50 → 判为 TP</span></p>
+              <p class="dial-foot">交并比 · 0 到 1</p>
             </div>
           </div>
-        </div>
+        </section>
 
-        <p class="footnote"><strong>课堂模型说明：</strong>单框实验室按「重叠面积」计 TP / FP / FN，是面积版课堂模型；真实评测是按检测框个数计数。TN 取画布中未被两个框覆盖的部分，仅用于把账本补全。</p>
+        <section class="panel panel--verdict" data-stage-panel="3" aria-labelledby="stage3Title">
+          <header class="panel-head">
+            <div class="panel-id"><span class="num">03</span><span class="slash">/</span><span class="en">THRESHOLD</span></div>
+            <h2 id="stage3Title">匹配裁决</h2>
+            <span class="flow-hint" aria-hidden="true">↓ 04</span>
+            <button class="note-btn" type="button" data-note="tau" aria-label="打开 IoU 阈值的推导注脚">?</button>
+          </header>
+          <div class="verdict-body">
+            <div class="verdict-equation" aria-live="polite">
+              <span class="v-term"><small>IoU</small><b id="verdictIou">0.5625</b></span>
+              <span class="v-cmp">≥</span>
+              <span class="v-term"><small>τ</small><b id="tauValue">0.50</b></span>
+              <span class="v-question">?</span>
+            </div>
+            <div class="verdict-stamp" id="verdictStamp" data-role="tp">
+              <span class="stamp-en">MATCH</span>
+              <strong id="verdictRole">TP</strong>
+              <small id="verdictRoleZh">命中</small>
+            </div>
+            <p class="verdict-sentence" id="verdictSentence">活预测越过了匹配门槛，记一个 TP。</p>
+            <div class="iou-gate" id="iouGate" role="img" aria-label="IoU 阈值闸门">
+              <div class="gate-margin" id="gateMarginRow">
+                <span>判定余量</span>
+                <b id="gateMargin">+0.0625</b>
+                <small>Δ = IoU − τ</small>
+              </div>
+              <div class="gate-track">
+                <div class="gate-bar" aria-hidden="true">
+                  <span class="gate-zone gate-zone--fp" id="gateFpZone"></span>
+                  <span class="gate-zone gate-zone--tp" id="gateTpZone"></span>
+                </div>
+                <span class="gate-marker gate-marker--tau" id="gateTauMarker"><b id="gateTauLabel">τ 0.50</b></span>
+                <span class="gate-marker gate-marker--iou" id="gateIouMarker"><b id="gateIouLabel">IoU 0.5625</b></span>
+              </div>
+              <div class="gate-ticks" aria-hidden="true"><span>0</span><span>0.25</span><span>0.50</span><span>0.75</span><span>1.0</span></div>
+              <p class="gate-caption">左侧 FP 区 · 右侧 TP 区 · 两条标尺同时受你拖动</p>
+            </div>
+            <div class="slider-block slider-block--tau">
+              <div class="slider-head">
+                <label for="tauRange">IoU 阈值 <span class="micro">τ</span></label>
+                <output id="tauOut" for="tauRange">0.50</output>
+              </div>
+              <input type="range" id="tauRange" min="0.30" max="0.90" step="0.01" value="0.50" aria-describedby="tauScale">
+              <div class="slider-scale" id="tauScale" aria-hidden="true"><span>0.30 宽</span><span>0.90 严</span></div>
+            </div>
+          </div>
+        </section>
       </div>
-    </section>
 
-    <section class="section section-alt" id="pr" aria-labelledby="pr-title">
-      <div class="wrap">
-        <div class="section-head">
-          <div class="section-index" aria-hidden="true">02</div>
-          <div>
-            <p class="kicker"><span class="dot"></span>阈值实验室 · Precision / Recall</p>
-            <h2 id="pr-title">把阈值拉低，世界就全是对的吗？</h2>
-            <p class="section-lede">17 条预测按置信度排队。滑块是「录用线」：线以上的预测被采纳，命中记 TP，误报记 FP；没被采纳的真实目标全部变成 FN。看着 P 和 R 怎样互相拉扯。</p>
-          </div>
-        </div>
-
-        <div class="pr-grid">
-          <div class="panel pr-readout">
-            <div class="panel-topline">
-              <span>Live readout · 17 条固定预测</span>
-              <span>Total GT 12</span>
-            </div>
-
-            <div class="pr-numbers">
-              <div class="pr-stat">
-                <span class="pr-label">Precision</span>
-                <strong id="prP">0.6667</strong>
+      <div class="board-row board-row--b">
+        <section class="panel panel--score" data-stage-panel="4" aria-labelledby="stage4Title">
+          <header class="panel-head">
+            <div class="panel-id"><span class="num">04</span><span class="slash">/</span><span class="en">SCORECARD</span></div>
+            <h2 id="stage4Title">猫类成绩单</h2>
+            <span class="flow-hint" aria-hidden="true">→ 05</span>
+            <button class="note-btn" type="button" data-note="score" aria-label="打开 P、R、F1 的推导注脚">?</button>
+          </header>
+          <div class="score-body">
+            <div class="score-metrics">
+              <div class="score-metric">
+                <span class="metric-label">PRECISION <em>P</em></span>
+                <strong id="precisionValue">0.750</strong>
+                <span class="metric-formula">TP / (TP + FP)</span>
               </div>
-              <div class="pr-stat">
-                <span class="pr-label">Recall</span>
-                <strong id="prR">0.6667</strong>
+              <div class="score-metric">
+                <span class="metric-label">RECALL <em>R</em></span>
+                <strong id="recallValue">1.000</strong>
+                <span class="metric-formula">TP / (TP + FN)</span>
               </div>
-              <div class="pr-stat pr-stat--f1">
-                <span class="pr-label">F1 Score</span>
-                <strong id="prF1">0.6667</strong>
+              <div class="score-metric score-metric--f1">
+                <span class="metric-label">F1 <em>HARMONIC</em></span>
+                <strong id="f1Value">0.857</strong>
+                <span class="metric-formula">2PR / (P + R)</span>
               </div>
             </div>
-
-            <div class="pr-counts">
-              <span class="count count--tp">TP <strong id="prTP">8</strong></span>
-              <span class="count count--fp">FP <strong id="prFP">4</strong></span>
-              <span class="count count--fn">FN <strong id="prFN">4</strong></span>
-              <span class="adopted">已采纳 <strong id="prK">12</strong> / 17</span>
-            </div>
-
-            <div class="pr-threshold">
-              <div class="threshold-head">
-                <label for="prThreshold">置信度阈值（≥ 采纳）</label>
-                <output id="prThresholdOut" for="prThreshold">50</output>
+            <div class="count-row">
+              <div class="count-card" id="tpCard" data-active="true">
+                <span class="count-key">TP</span><b id="tpCount">3</b><small>命中</small>
               </div>
-              <input type="range" id="prThreshold" min="0" max="100" step="1" value="50">
-              <div class="threshold-scale" aria-hidden="true"><span>0 · 全收</span><span>100 · 全弃</span></div>
-            </div>
-
-            <div class="pr-formula" role="group" aria-label="阈值判定流程">
-              <div class="pr-formula-head">
-                <p class="pr-formula-title">判定流程 · decision path</p>
-                <p class="pr-formula-big"><span>≥</span><strong id="prFormulaThreshold">50</strong></p>
+              <div class="count-card" id="fpCard" data-active="false">
+                <span class="count-key">FP</span><b id="fpCount">1</b><small>误报</small>
               </div>
-              <ol>
-                <li><b>01</b><span>置信度 ≥ 阈值 → 预测被采纳</span></li>
-                <li><b>02</b><span>与真实框按 IoU ≥ 0.5 匹配 → TP</span></li>
-                <li><b>03</b><span>未匹配预测 → FP；未匹配真实框 → FN</span></li>
-              </ol>
+              <div class="count-card" id="fnCard" data-active="false">
+                <span class="count-key">FN</span><b id="fnCount">0</b><small>漏检</small>
+              </div>
             </div>
-
-            <div class="pr-actions">
-              <button type="button" class="scan-btn" id="scanBtn" aria-pressed="false"><span aria-hidden="true">▶</span><span id="scanBtnText">自动扫描阈值</span></button>
-              <span class="scan-note">扫描一次，看 P / R 的跷跷板。</span>
-            </div>
-            <p class="sr-only" id="prLive" aria-live="polite">阈值 50，已采纳 12 条，Precision 0.6667，Recall 0.6667，F1 0.6667。</p>
-          </div>
-
-          <div class="panel chart-panel">
-            <div class="panel-topline">
-              <span>Fig. 02 · PR 曲线</span>
-              <span class="ap-badge">AP <strong id="apValue">0.78</strong></span>
-            </div>
-            <svg class="pr-chart" id="prChart" viewBox="0 0 100 100" role="img" aria-label="Precision-Recall 曲线。当前阈值 50 时 Precision 0.6667、Recall 0.6667，全点插值 AP 0.78。">
-              <title>Precision-Recall 曲线</title>
-              <desc>横轴为 Recall，纵轴为 Precision。曲线为 17 条预测的全点插值 PR 曲线，当前阈值位置随滑块移动。</desc>
-            </svg>
-            <p class="chart-note" id="prChartNote">当前阈值 50 · P 0.6667 / R 0.6667 · 全点插值 AP = 0.7829</p>
-          </div>
-        </div>
-
-        <div class="panel confidence-panel">
-          <div class="confidence-head">
-            <div class="panel-topline" style="border:0;padding:0;margin:0;">
-              <span>置信度长条 · 按分数降序</span>
-            </div>
-            <div class="legend" role="group" aria-label="图例">
-              <span><i class="lg-hit"></i>✓ 命中</span>
-              <span><i class="lg-miss"></i>✗ 误报</span>
-              <span><i class="lg-dim"></i>未达阈值</span>
+            <div class="confidence-block">
+              <div class="confidence-head">
+                <span>CONFIDENCE SCAN · 17 PREDICTIONS</span>
+                <span>采纳 <b id="keptCount">4</b> / 17</span>
+              </div>
+              <div class="confidence-strip" id="confidenceStrip" aria-label="17 条预测的置信度条带"></div>
+              <div class="slider-block slider-block--conf">
+                <div class="slider-head">
+                  <label for="confRange">置信度门槛 <span class="micro">c</span></label>
+                  <output id="confOut" for="confRange">65</output>
+                </div>
+                <input type="range" id="confRange" min="0" max="100" step="1" value="65" aria-describedby="confScale">
+                <div class="slider-scale" id="confScale" aria-hidden="true"><span>0 全收</span><span>100 全弃</span></div>
+              </div>
             </div>
           </div>
-          <div class="confidence-plot">
-            <div class="confidence-strip" id="confidenceStrip" role="group" aria-label="17 条预测的置信度与命中情况"></div>
-            <div class="threshold-line" id="confThresholdLine" aria-hidden="true"><span id="confThresholdLabel">阈值 50</span></div>
-          </div>
-          <div class="confidence-axis" aria-hidden="true"><span>高置信度 · 97</span><span>低置信度 · 18</span></div>
-        </div>
+        </section>
 
-        <div class="pr-notes">
-          <article class="pr-note">
-            <span class="note-tag">Threshold ↓</span>
-            <h3>阈值降低，召回率上升</h3>
-            <p>录用线越放越低，被找回来的真目标越多（Recall ↑），但混进来的误报通常也越多（Precision ↓）。这就是 P / R 跷跷板的来源。</p>
-          </article>
-          <article class="pr-note">
-            <span class="note-tag">Balance</span>
-            <h3>F1 是两者的调和平均</h3>
-            <p>F1 = 2PR / (P + R)。相比算术平均，调和平均更惩罚「偏科」：P 或 R 任何一端接近 0，F1 都会被直接拉低。</p>
-          </article>
-          <article class="pr-note">
-            <span class="note-tag">Curve</span>
-            <h3>PR 曲线 = 阈值扫一遍</h3>
-            <p>每挪动一次阈值，就得到一个 (Recall, Precision) 点。把所有点连起来，就是 PR 曲线；它下面的面积就是下一节的 AP。</p>
-          </article>
-        </div>
+        <section class="panel panel--pr" data-stage-panel="5" aria-labelledby="stage5Title">
+          <header class="panel-head">
+            <div class="panel-id"><span class="num">05</span><span class="slash">/</span><span class="en">PR → AP</span></div>
+            <h2 id="stage5Title">曲线下的面积</h2>
+            <span class="flow-hint" aria-hidden="true">→ 06</span>
+            <button class="note-btn" type="button" data-note="pr" aria-label="打开 PR 曲线与 AP 的推导注脚">?</button>
+          </header>
+          <div class="pr-body">
+            <div class="pr-top">
+              <div class="ap-readout">
+                <span class="ap-label">AP <em>猫 · cat</em></span>
+                <strong id="apValue">0.833</strong>
+              </div>
+              <p class="pr-caption" id="prCaption">工作点 P 0.750 / R 1.000<br>全点插值包络 · 只积分到最大召回</p>
+              <div class="pr-legend">
+                <span class="is-current"><i></i>猫</span><span><i></i>狗</span><span><i></i>汽车</span><span><i></i>行人</span>
+              </div>
+            </div>
+            <div class="pr-plot" id="prPlot">
+              <svg id="prChart" viewBox="0 0 100 62" preserveAspectRatio="none" role="img" aria-label="四类 Precision-Recall 曲线，猫类高亮">
+                <title>Precision-Recall 曲线</title>
+                <desc>横轴 Recall 0 到 1，纵轴 Precision 0 到 1。当前猫类曲线填充面积即 AP，十字准星标出当前工作点。</desc>
+                <g class="pr-grid" aria-hidden="true">
+                  <line x1="0" y1="0" x2="0" y2="62"></line>
+                  <line x1="25" y1="0" x2="25" y2="62"></line>
+                  <line x1="50" y1="0" x2="50" y2="62"></line>
+                  <line x1="75" y1="0" x2="75" y2="62"></line>
+                  <line x1="100" y1="0" x2="100" y2="62"></line>
+                  <line x1="0" y1="0" x2="100" y2="0"></line>
+                  <line x1="0" y1="15.5" x2="100" y2="15.5"></line>
+                  <line x1="0" y1="31" x2="100" y2="31"></line>
+                  <line x1="0" y1="46.5" x2="100" y2="46.5"></line>
+                  <line x1="0" y1="62" x2="100" y2="62"></line>
+                </g>
+                <path id="apArea" class="ap-area" d=""></path>
+                <g id="curveGroup" class="curve-group"></g>
+                <line id="workVLine" class="work-line" x1="0" y1="0" x2="0" y2="62"></line>
+                <line id="workHLine" class="work-line" x1="0" y1="0" x2="100" y2="0"></line>
+              </svg>
+              <div class="pr-crosshair" id="prCrosshair" aria-hidden="true">
+                <span class="crosshair-dot"></span>
+                <span class="crosshair-label" id="crosshairLabel">P .750 · R 1.000</span>
+              </div>
+              <span class="pr-axis pr-axis--x">RECALL →</span>
+              <span class="pr-axis pr-axis--y">PRECISION →</span>
+              <span class="pr-tick pr-tick--x0">0</span>
+              <span class="pr-tick pr-tick--x1">1.0</span>
+              <span class="pr-tick pr-tick--y0">0</span>
+              <span class="pr-tick pr-tick--y1">1.0</span>
+            </div>
+            <p class="pr-foot">AP = Σ (Rₙ − Rₙ₋₁) · Pₙ <span>·</span> VOC 全点插值 <span>·</span> 当前类高亮</p>
+          </div>
+        </section>
+
+        <section class="panel panel--map" data-stage-panel="6" aria-labelledby="stage6Title">
+          <header class="panel-head">
+            <div class="panel-id"><span class="num">06</span><span class="slash">/</span><span class="en">MEAN</span></div>
+            <h2 id="stage6Title">四类平均</h2>
+            <span class="flow-hint flow-hint--loop" aria-hidden="true">↺ 01</span>
+            <button class="note-btn" type="button" data-note="map" aria-label="打开 mAP 的推导注脚">?</button>
+          </header>
+          <div class="map-body">
+            <div class="map-hero">
+              <div>
+                <p class="map-label">mAP <em>@ IoU 0.50</em></p>
+                <p class="map-value" id="mapValue">0.764</p>
+              </div>
+              <div class="map-aside">
+                <span>四类 AP 算术平均</span>
+                <b id="mapFormula">(0.833 + 0.750 + 0.917 + 0.556) ÷ 4</b>
+              </div>
+            </div>
+            <div class="map-bars" id="mapBars" role="img" aria-label="四类 AP 条形图">
+              <span class="map-average-line" id="mapAverageLine"></span>
+            </div>
+            <p class="map-conclusion" id="mapConclusion">把预测框拖回 GT，猫的 AP 抬头，mAP 跟着回升。</p>
+          </div>
+        </section>
       </div>
-    </section>
+    </main>
 
-    <section class="section" id="map" aria-labelledby="map-title">
-      <div class="wrap">
-        <div class="section-head">
-          <div class="section-index" aria-hidden="true">03</div>
-          <div>
-            <p class="kicker"><span class="dot"></span>分数实验室 · Average Precision</p>
-            <h2 id="map-title">AP 不是 Precision 的平均。</h2>
-            <p class="section-lede">AP 是 PR 曲线下的面积。把每个 recall 台阶上的 precision 累加起来：<code>AP = Σ (Rₙ − Rₙ₋₁) · Pₙ</code>。上一节那 17 条预测，全点插值后 AP = 0.78。</p>
-          </div>
-        </div>
+    <footer class="footer">
+      <p class="footer-hint">拖动预测框 · 拖右下角缩放手柄 · <kbd>←↑↓→</kbd> 移动 · <kbd>⌥</kbd> + 方向键缩放 · <kbd>⇧</kbd> 加速</p>
+      <p class="footer-caliber">口径：VOC 全点插值 AP <span>·</span> IoU 阈值 τ <span>·</span> 置信度门槛 c</p>
+    </footer>
 
-        <div class="map-grid">
-          <div class="map-score-card">
-            <div>
-              <p class="map-score-label">mAP · 四类平均</p>
-              <p class="map-score-number" id="mapValue">0.80</p>
-            </div>
-            <p class="map-score-formula" id="mapFormula">(0.91 + 0.74 + 0.86 + 0.69) ÷ 4<br>= 0.80</p>
-          </div>
-
-          <div class="panel map-chart">
-            <div class="panel-topline">
-              <span>Fig. 03 · 每类 AP</span>
-              <span>虚线 = mAP 0.80</span>
-            </div>
-            <div class="map-bars" role="img" aria-label="四类 AP 柱状图：猫 0.91，狗 0.74，汽车 0.86，行人 0.69，平均 mAP 0.80。">
-              <div class="map-row">
-                <span class="map-cat">猫<small>cat</small></span>
-                <span class="map-track"><span class="map-bar" style="--ap:91%"></span></span>
-                <span class="map-val">0.91</span>
-              </div>
-              <div class="map-row">
-                <span class="map-cat">狗<small>dog</small></span>
-                <span class="map-track"><span class="map-bar" style="--ap:74%"></span></span>
-                <span class="map-val">0.74</span>
-              </div>
-              <div class="map-row">
-                <span class="map-cat">汽车<small>car</small></span>
-                <span class="map-track"><span class="map-bar" style="--ap:86%"></span></span>
-                <span class="map-val">0.86</span>
-              </div>
-              <div class="map-row">
-                <span class="map-cat">行人<small>person</small></span>
-                <span class="map-track"><span class="map-bar" style="--ap:69%"></span></span>
-                <span class="map-val">0.69</span>
-              </div>
-            </div>
-            <div class="map-chart-foot">
-              <span>AP = area under PR curve</span>
-              <span>mAP = mean(AP₁…AP₄)</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="map-notes">
-          <article class="note-card">
-            <span class="note-tag">VOC style</span>
-            <h3>mAP@0.5</h3>
-            <p>只用一个 IoU 阈值：IoU ≥ 0.50 就算 TP。对每个类别算 AP 再平均。它是经典 VOC 口径，数值通常最高，也最宽松。</p>
-          </article>
-          <article class="note-card note-card--dark">
-            <span class="note-tag">COCO main</span>
-            <h3>mAP@[.50:.95]</h3>
-            <p>从 0.50 到 0.95，每 0.05 取一个 IoU 阈值，共 10 次分别计算 mAP 再平均。更严格，也更接近真实使用中的定位质量。</p>
-            <div class="iou-dots" aria-hidden="true">
-              <span></span><span></span><span></span><span></span><span></span>
-              <span></span><span></span><span></span><span></span><span></span>
-            </div>
-          </article>
-          <article class="note-card strictness">
-            <h3>阈值越严，分数越低</h3>
-            <p>同一模型，换更严的 IoU 门槛通常掉分。相对示意，不构成跨模型比较。</p>
-            <div class="strict-rows" role="img" aria-label="示意：IoU 门槛越严格，分数条越短。">
-              <div class="strict-row"><span>IoU ≥ 0.50</span><span class="strict-track"><span style="--w:100%"></span></span></div>
-              <div class="strict-row"><span>IoU ≥ 0.75</span><span class="strict-track"><span style="--w:78%"></span></span></div>
-              <div class="strict-row"><span>[.50 : .95]</span><span class="strict-track"><span style="--w:62%"></span></span></div>
-            </div>
-          </article>
-        </div>
-
-        <div class="caveat">
-          <span class="caveat-mark" aria-hidden="true">!</span>
-          <p><strong>别跨设置比分数：</strong>AP / mAP 依赖 IoU 阈值、类别数与数据分布。论文里两个都写作 0.80 的 mAP，如果评测协议不同，可能根本不是同一件事。比较之前，先确认数据集、IoU 口径和类别集合。</p>
-        </div>
+    <nav id="stageTabs" class="stage-tabs" aria-label="推导步骤">
+      <div class="stage-strip" role="tablist">
+        <button type="button" data-stage="1" class="is-active" role="tab" aria-selected="true"><span>01</span>几何</button>
+        <button type="button" data-stage="2" role="tab" aria-selected="false"><span>02</span>账本</button>
+        <button type="button" data-stage="3" role="tab" aria-selected="false"><span>03</span>裁决</button>
+        <button type="button" data-stage="4" role="tab" aria-selected="false"><span>04</span>成绩</button>
+        <button type="button" data-stage="5" role="tab" aria-selected="false"><span>05</span>PR</button>
+        <button type="button" data-stage="6" role="tab" aria-selected="false"><span>06</span>mAP</button>
       </div>
-    </section>
+      <p class="stage-summary">IoU <b id="tabIou">0.5625</b> · 猫 AP <b id="tabAp">0.833</b> · mAP <b id="tabMap">0.764</b></p>
+    </nav>
 
-    <section class="section section-atlas" id="atlas" aria-labelledby="atlas-title">
-      <div class="wrap">
-        <div class="section-head">
-          <div class="section-index" aria-hidden="true">04</div>
-          <div>
-            <p class="kicker"><span class="dot"></span>一张关系图 · The pipeline</p>
-            <h2 id="atlas-title">六个指标，其实是一条流水线。</h2>
-            <p class="section-lede">从「框重不重合」到「一个数字概括模型」，每一步都在传递上一步的信息。沿着箭头读一遍，就不会再把这些缩写搞混。</p>
-          </div>
-        </div>
-
-        <ol class="flow" aria-label="检测指标计算流水线">
-          <li class="flow-item">
-            <span class="flow-step">01</span>
-            <strong>IoU</strong>
-            <small>框重合度：交集 ÷ 并集</small>
-          </li>
-          <li class="flow-item">
-            <span class="flow-step">02</span>
-            <strong>阈值</strong>
-            <small>IoU ≥ 阈值？定 TP / FP</small>
-          </li>
-          <li class="flow-item">
-            <span class="flow-step">03</span>
-            <strong>TP / FP / FN</strong>
-            <small>按检测框个数记账</small>
-          </li>
-          <li class="flow-item">
-            <span class="flow-step">04</span>
-            <strong>Precision / Recall</strong>
-            <small>报得准 / 找得全</small>
-          </li>
-          <li class="flow-item">
-            <span class="flow-step">05</span>
-            <strong>F1</strong>
-            <small>P 与 R 的调和平均</small>
-          </li>
-          <li class="flow-item">
-            <span class="flow-step">06</span>
-            <strong>PR 曲线</strong>
-            <small>把所有阈值扫一遍</small>
-          </li>
-          <li class="flow-item">
-            <span class="flow-step">07</span>
-            <strong>AP</strong>
-            <small>曲线下面积</small>
-          </li>
-          <li class="flow-item is-key">
-            <span class="flow-step">08</span>
-            <strong>mAP</strong>
-            <small>所有类别 AP 的平均</small>
-          </li>
-        </ol>
-
-        <div class="remember">
-          <p class="remember-label">One sentence<br>一句话记住</p>
-          <p>IoU 定对错，P / R 看两端，<span class="hl-dark">F1 求平衡</span>，<span class="hl-dark">AP 量曲线</span>，mAP 取平均。</p>
-        </div>
-
-        <div class="confusions">
-          <p class="confusions-title">常见混淆 · tap to open</p>
-          <div class="confusion-grid">
-            <details class="confusion">
-              <summary>Precision 和 Accuracy 有什么区别？</summary>
-              <p>Precision 只看「报出来的」：TP / (TP + FP)，误报会直接拉低它。Accuracy 看全体样本（含 TN），在类别极端不平衡时可能被大量真负例「刷高」。目标检测里更常用 Precision，而不是 Accuracy。</p>
-            </details>
-            <details class="confusion">
-              <summary>Recall 很高，模型就一定好吗？</summary>
-              <p>不一定。把所有东西都报出来，Recall 可以接近 1，但 Precision 会非常低。召回率回答「有没有漏」，精确率回答「报得准不准」，必须一起看，F1 就是为此存在的。</p>
-            </details>
-            <details class="confusion">
-              <summary>AP 是 Precision 的平均吗？</summary>
-              <p>不是。AP 是 PR 曲线下的面积：按 recall 从 0 到 1 的每个台阶，取该位置的 precision 累加。简单平均 precision 会忽略 recall 的位置，得到完全不同、也没有意义的数。</p>
-            </details>
-            <details class="confusion">
-              <summary>mAP@0.5 和 mAP@[.50:.95] 能直接比吗？</summary>
-              <p>不能。前者只在 IoU 0.50 下评一次，后者在 0.50–0.95 共 10 个阈值上平均，同一模型通常后者更低。跨论文比较时必须确认 mAP 后面的 @ 口径一致。</p>
-            </details>
-            <details class="confusion">
-              <summary>IoU 和 Dice 是什么关系？</summary>
-              <p>都是重叠度量，且可以互相换算：Dice = 2·IoU / (1 + IoU)。同样重叠程度下 Dice 的数值通常比 IoU 高，所以不要把两者的 0.8 当成同一水平。</p>
-            </details>
-            <details class="confusion">
-              <summary>mAP 高，就代表每个类都好吗？</summary>
-              <p>也不一定。mAP 是各类 AP 的平均，少数类别可能极低但被多数类掩盖。实际项目里应同时看每类 AP、混淆矩阵和业务最关心类别的召回率。</p>
-            </details>
-          </div>
-        </div>
+    <dialog id="noteDialog" aria-labelledby="noteTitle">
+      <div class="note-sheet">
+        <header class="note-head">
+          <span class="note-eyebrow" id="noteEyebrow">01 / GEOMETRY</span>
+          <button type="button" class="note-close" id="noteClose" aria-label="关闭注脚">×</button>
+        </header>
+        <h2 id="noteTitle">IoU 是交叠面积的比例</h2>
+        <div class="note-body" id="noteBody"></div>
+        <footer class="note-foot"><span>推导注脚</span><span>ESC 关闭</span></footer>
       </div>
-    </section>
-
-    <section class="section" id="glossary" aria-labelledby="glossary-title">
-      <div class="wrap">
-        <div class="section-head">
-          <div class="section-index" aria-hidden="true">05</div>
-          <div>
-            <p class="kicker"><span class="dot"></span>指标词典 · Glossary</p>
-            <h2 id="glossary-title">17 个词，随用随查。</h2>
-            <p class="section-lede">按任务类型筛选。每个词条只保留四件事：英文名、中文名、公式、一句人话。读到这里，你已经玩过其中最重要的几个。</p>
-          </div>
-        </div>
-
-        <div class="glossary-head">
-          <div class="filter-bar" role="group" aria-label="按任务类型筛选词条">
-            <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">全部</button>
-            <button type="button" class="filter-btn" data-filter="detection" aria-pressed="false">检测</button>
-            <button type="button" class="filter-btn" data-filter="segmentation" aria-pressed="false">分割</button>
-            <button type="button" class="filter-btn" data-filter="classification" aria-pressed="false">分类</button>
-            <button type="button" class="filter-btn" data-filter="generation" aria-pressed="false">生成</button>
-          </div>
-          <p class="filter-count" id="filterCount" aria-live="polite">17 个词条</p>
-        </div>
-
-        <div class="term-grid" id="termGrid">
-          <article class="term-card" data-category="detection">
-            <div class="term-top"><span class="term-tag tag-detection">检测</span><span class="term-en">IoU</span></div>
-            <h3>交并比</h3>
-            <p class="term-formula">IoU = |A ∩ B| / |A ∪ B|</p>
-            <p class="term-desc">两个框重叠面积除以并集面积；0 完全错开，1 完全重合。检测里常用 0.5 作为「算不算命中」的门槛。</p>
-          </article>
-
-          <article class="term-card" data-category="detection">
-            <div class="term-top"><span class="term-tag tag-detection">检测</span><span class="term-en">Precision</span></div>
-            <h3>精确率</h3>
-            <p class="term-formula">P = TP / (TP + FP)</p>
-            <p class="term-desc">在所有报出来的检测里，有多少是真的。误报越多，精确率越低。</p>
-          </article>
-
-          <article class="term-card" data-category="detection">
-            <div class="term-top"><span class="term-tag tag-detection">检测</span><span class="term-en">Recall</span></div>
-            <h3>召回率</h3>
-            <p class="term-formula">R = TP / (TP + FN)</p>
-            <p class="term-desc">在所有真实目标里，有多少被找出来了。漏检越多，召回率越低。</p>
-          </article>
-
-          <article class="term-card" data-category="detection">
-            <div class="term-top"><span class="term-tag tag-detection">检测</span><span class="term-en">F1</span></div>
-            <h3>F1 分数</h3>
-            <p class="term-formula">F1 = 2PR / (P + R)</p>
-            <p class="term-desc">精确率与召回率的调和平均，任何一端太低都会把 F1 拉下来。</p>
-          </article>
-
-          <article class="term-card" data-category="detection">
-            <div class="term-top"><span class="term-tag tag-detection">检测</span><span class="term-en">TP</span></div>
-            <h3>真正例</h3>
-            <p class="term-formula">TP = 被正确匹配的检测数</p>
-            <p class="term-desc">模型说是目标，而且确实与真值框匹配（通常要求 IoU ≥ 阈值）。</p>
-          </article>
-
-          <article class="term-card" data-category="detection">
-            <div class="term-top"><span class="term-tag tag-detection">检测</span><span class="term-en">FP</span></div>
-            <h3>假正例</h3>
-            <p class="term-formula">FP = 报错了的检测数</p>
-            <p class="term-desc">模型说是目标，但那里没有对应真值——典型来源是背景误报或重复框。</p>
-          </article>
-
-          <article class="term-card" data-category="detection">
-            <div class="term-top"><span class="term-tag tag-detection">检测</span><span class="term-en">FN</span></div>
-            <h3>假反例</h3>
-            <p class="term-formula">FN = 漏掉的真值数</p>
-            <p class="term-desc">真有目标，模型却没报出来；没有被任何检测匹配的真值都算 FN。</p>
-          </article>
-
-          <article class="term-card" data-category="detection">
-            <div class="term-top"><span class="term-tag tag-detection">检测</span><span class="term-en">AP</span></div>
-            <h3>平均精度</h3>
-            <p class="term-formula">AP = Σ (Rₙ − Rₙ₋₁) · Pₙ</p>
-            <p class="term-desc">单个类别 PR 曲线下的面积。不是 precision 的简单平均，而是按 recall 台阶对 precision 积分。</p>
-          </article>
-
-          <article class="term-card" data-category="detection">
-            <div class="term-top"><span class="term-tag tag-detection">检测</span><span class="term-en">mAP</span></div>
-            <h3>平均精度均值</h3>
-            <p class="term-formula">mAP = (1/N) Σ APᵢ</p>
-            <p class="term-desc">所有类别 AP 的算术平均，用一个数字概括多类检测模型。</p>
-          </article>
-
-          <article class="term-card" data-category="detection">
-            <div class="term-top"><span class="term-tag tag-detection">检测</span><span class="term-en">mAP@[.50:.95]</span></div>
-            <h3>COCO 主指标</h3>
-            <p class="term-formula">mean over IoU ∈ {.50, .55, …, .95}</p>
-            <p class="term-desc">在 10 个 IoU 阈值上分别计算 mAP 再平均，比单一 0.5 严格得多。</p>
-          </article>
-
-          <article class="term-card" data-category="segmentation">
-            <div class="term-top"><span class="term-tag tag-segmentation">分割</span><span class="term-en">Dice</span></div>
-            <h3>戴斯系数</h3>
-            <p class="term-formula">Dice = 2|A ∩ B| / (|A| + |B|) = 2·IoU/(1+IoU)</p>
-            <p class="term-desc">另一套重叠度量，常用于分割；同样重叠下 Dice 的数值通常比 IoU 高。</p>
-          </article>
-
-          <article class="term-card" data-category="segmentation">
-            <div class="term-top"><span class="term-tag tag-segmentation">分割</span><span class="term-en">mIoU</span></div>
-            <h3>平均交并比</h3>
-            <p class="term-formula">mIoU = (1/C) Σ IoU_c</p>
-            <p class="term-desc">分割里每个类别算 IoU，再对类别取平均；背景类是否计入取决于评测协议。</p>
-          </article>
-
-          <article class="term-card" data-category="segmentation">
-            <div class="term-top"><span class="term-tag tag-segmentation">分割</span><span class="term-en">Pixel Accuracy</span></div>
-            <h3>像素准确率</h3>
-            <p class="term-formula">PA = 正确像素数 / 总像素数</p>
-            <p class="term-desc">最直观的像素级准确率，但类别极不平衡时会被大面积背景「刷高」。</p>
-          </article>
-
-          <article class="term-card" data-category="classification">
-            <div class="term-top"><span class="term-tag tag-classification">分类</span><span class="term-en">Top-1</span></div>
-            <h3>首位命中率</h3>
-            <p class="term-formula">Top-1 = P(argmax = 真实类别)</p>
-            <p class="term-desc">分类模型最自信的那一个答案，有多少时候是对的。</p>
-          </article>
-
-          <article class="term-card" data-category="classification">
-            <div class="term-top"><span class="term-tag tag-classification">分类</span><span class="term-en">Top-5</span></div>
-            <h3>前五命中率</h3>
-            <p class="term-formula">Top-5 = P(真实类别 ∈ 前 5 个预测)</p>
-            <p class="term-desc">模型给出的前五个候选里包含正确答案的比例，ImageNet 常用。</p>
-          </article>
-
-          <article class="term-card" data-category="generation">
-            <div class="term-top"><span class="term-tag tag-generation">生成</span><span class="term-en">PSNR</span></div>
-            <h3>峰值信噪比</h3>
-            <p class="term-formula">PSNR = 10·log₁₀(MAX² / MSE)</p>
-            <p class="term-desc">用像素误差衡量图像重建 / 生成质量，数值越高越接近原图，但不总与主观观感一致。</p>
-          </article>
-
-          <article class="term-card" data-category="generation">
-            <div class="term-top"><span class="term-tag tag-generation">生成</span><span class="term-en">SSIM</span></div>
-            <h3>结构相似度</h3>
-            <p class="term-formula">SSIM(x,y) = [(2μxμy + C₁)(2σxy + C₂)] / [(μx² + μy² + C₁)(σx² + σy² + C₂)]</p>
-            <p class="term-desc">从亮度、对比度、结构三方面比较两张图，取值接近 1 表示更相似。</p>
-          </article>
-        </div>
-        <p class="sr-only" id="filterLive" aria-live="polite"></p>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="wrap">
-      <div class="footer-grid">
-        <div>
-          <p class="footer-brand">CV METRICS LAB · 2026</p>
-          <p class="footer-slogan">From a 2023 IoU toy<br>to a 2026 <em>field guide</em>.</p>
-        </div>
-        <div class="footer-col">
-          <h4>来源</h4>
-          <p>一个从 IoU 小玩具长出来的指标图鉴。适合刚接触目标检测的人，也适合把缩写忘掉又懒得翻论文的人。</p>
-          <p style="margin-top:8px;"><a href="https://github.com/Dao1023/IoU" target="_blank" rel="noopener noreferrer">github.com/Dao1023/IoU ↗</a></p>
-        </div>
-        <div class="footer-col">
-          <h4>技术</h4>
-          <p>纯静态 HTML / CSS / JS<br>零外部依赖 · 可离线打开<br>MIT License</p>
-          <p style="margin-top:8px;">没有构建链，也没有 cookie。</p>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <span>© 2026 CV METRICS LAB · 为刚认识检测指标的人而做</span>
-        <a href="#top">回到顶部 ↑</a>
-      </div>
-    </div>
-  </footer>
+    </dialog>
+  </div>
 </body>
 </html>

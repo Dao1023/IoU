@@ -1,6 +1,7 @@
 /* =========================================================================
-   CV METRICS LAB — page interactions
-   Plain browser script (no modules, no dependencies). Works from file://.
+   指标推导台 — interactions
+   One state (pred, tau, conf) drives every panel through CVMetrics.evaluate.
+   Plain browser script, no modules, works from file://.
    ========================================================================= */
 (function () {
   'use strict';
@@ -10,625 +11,712 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var clamp = M.clamp;
+  var SVG_NS = 'http://www.w3.org/2000/svg';
 
-  function setText(id, value) {
-    var el = $(id);
-    if (el) { el.textContent = String(value); }
-  }
-
-  function round(n, digits) {
-    var p = Math.pow(10, digits || 0);
-    return Math.round(n * p) / p;
-  }
-
-  function sameRect(a, b) {
-    return Math.abs(a.x - b.x) < 0.01 &&
-      Math.abs(a.y - b.y) < 0.01 &&
-      Math.abs(a.w - b.w) < 0.01 &&
-      Math.abs(a.h - b.h) < 0.01;
-  }
-
-  /* ------------------------------------------------------------- header */
-
-  var progressBar = $('progressBar');
-  var ticking = false;
-
-  function updateProgress() {
-    var doc = document.documentElement;
-    var max = doc.scrollHeight - window.innerHeight;
-    var ratio = max > 0 ? clamp(window.scrollY / max, 0, 1) : 0;
-    if (progressBar) {
-      progressBar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
-    }
-    ticking = false;
-  }
-
-  function requestProgress() {
-    if (ticking) { return; }
-    ticking = true;
-    window.requestAnimationFrame(updateProgress);
-  }
-
-  window.addEventListener('scroll', requestProgress, { passive: true });
-  window.addEventListener('resize', requestProgress);
-  updateProgress();
-
-  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.site-nav a'));
-  var sections = navLinks.map(function (link) {
-    return document.querySelector(link.getAttribute('href'));
-  }).filter(Boolean);
-
-  if ('IntersectionObserver' in window) {
-    var spy = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) { return; }
-        navLinks.forEach(function (link) {
-          var active = link.getAttribute('href') === '#' + entry.target.id;
-          link.classList.toggle('is-active', active);
-          if (active) {
-            link.setAttribute('aria-current', 'true');
-          } else {
-            link.removeAttribute('aria-current');
-          }
-        });
-      });
-    }, { rootMargin: '-25% 0px -60% 0px', threshold: 0 });
-
-    sections.forEach(function (section) { spy.observe(section); });
-  }
-
-  /* --------------------------------------------------------- IoU  lab */
-
-  var iouState = {
-    gt: { x: M.GT_DEFAULT.x, y: M.GT_DEFAULT.y, w: M.GT_DEFAULT.w, h: M.GT_DEFAULT.h },
-    pred: { x: M.PRED_DEFAULT.x, y: M.PRED_DEFAULT.y, w: M.PRED_DEFAULT.w, h: M.PRED_DEFAULT.h },
-    active: 'pred',
-    threshold: 0.5
+  var DEFAULT = {
+    pred: { x: 24, y: 28, w: 40, h: 40 },
+    tau: 0.5,
+    conf: 65
   };
 
-  var iouSvg = $('iouCanvas');
-  var gtBox = $('gtBox');
+  /* The preset set is intentionally defined here, not read from the engine:
+     "擦肩而过" means zero overlap with GT, which is the pedagogically useful
+     extreme for the threshold story. */
+  var PRESET_GEOMETRY = {
+    perfect: { x: 20, y: 20, w: 40, h: 40 },
+    slight: { x: 24, y: 28, w: 40, h: 40 },
+    large: { x: 8, y: 8, w: 64, h: 64 },
+    small: { x: 32, y: 32, w: 16, h: 16 },
+    missed: { x: 61, y: 20, w: 39, h: 40 }
+  };
+
+  var state = {
+    pred: { x: DEFAULT.pred.x, y: DEFAULT.pred.y, w: DEFAULT.pred.w, h: DEFAULT.pred.h },
+    tau: DEFAULT.tau,
+    conf: DEFAULT.conf
+  };
+
+  var lastResult = null;
+  var svg = $('iouSvg');
   var predBox = $('predBox');
-  var gtHandle = $('gtHandle');
-  var predHandle = $('predHandle');
-  var interRect = $('interRect');
-  var iouDecision = $('iouDecision');
-  var iouLive = $('iouLive');
-  var iouLiveTimer = null;
-  var dragState = null;
+  var predResize = $('predResize');
+  var drag = null;
+  var confBars = {};
+  var curvePaths = {};
+  var mapRows = {};
+  var lastVerdictRole = null;
 
-  function applyRect(el, rect) {
-    el.setAttribute('x', rect.x);
-    el.setAttribute('y', rect.y);
-    el.setAttribute('width', rect.w);
-    el.setAttribute('height', rect.h);
+  function fmt(n, digits) { return Number(n).toFixed(digits); }
+  function pct(n, digits) { return (Number(n) * 100).toFixed(digits) + '%'; }
+  function sameRect(a, b) {
+    return Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01 &&
+      Math.abs(a.w - b.w) < 0.01 && Math.abs(a.h - b.h) < 0.01;
   }
-
-  function applyHandle(el, rect) {
-    el.setAttribute('x', rect.x + rect.w - 3.6);
-    el.setAttribute('y', rect.y + rect.h - 3.6);
-  }
-
-  function syncActiveBox() {
-    document.querySelectorAll('.box-switch button').forEach(function (button) {
-      var active = button.getAttribute('data-box-select') === iouState.active;
-      button.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
-    if (gtBox) { gtBox.classList.toggle('is-selected', iouState.active === 'gt'); }
-    if (predBox) { predBox.classList.toggle('is-selected', iouState.active === 'pred'); }
-  }
-
-  function setActiveBox(key) {
-    iouState.active = key === 'gt' ? 'gt' : 'pred';
-    syncActiveBox();
-  }
-
-  function announceIou(metrics, decision) {
-    window.clearTimeout(iouLiveTimer);
-    iouLiveTimer = window.setTimeout(function () {
-      if (!iouLive) { return; }
-      iouLive.textContent = 'IoU ' + metrics.iou.toFixed(2) +
-        '，Precision ' + metrics.precision.toFixed(2) +
-        '，Recall ' + metrics.recall.toFixed(2) +
-        '，F1 ' + metrics.f1.toFixed(2) +
-        '，判定为 ' + decision.verdict + '。';
-    }, 120);
-  }
-
-  function renderIou(announce) {
-    var metrics = M.computeIoU(iouState.gt, iouState.pred);
-    var decision = M.evaluateIou(metrics.iou, iouState.threshold);
-
-    applyRect(gtBox, iouState.gt);
-    applyRect(predBox, iouState.pred);
-    applyHandle(gtHandle, iouState.gt);
-    applyHandle(predHandle, iouState.pred);
-
-    if (metrics.inter > 0) {
-      var ix = Math.max(iouState.gt.x, iouState.pred.x);
-      var iy = Math.max(iouState.gt.y, iouState.pred.y);
-      var ix2 = Math.min(iouState.gt.x + iouState.gt.w, iouState.pred.x + iouState.pred.w);
-      var iy2 = Math.min(iouState.gt.y + iouState.gt.h, iouState.pred.y + iouState.pred.h);
-      interRect.removeAttribute('hidden');
-      interRect.setAttribute('x', ix);
-      interRect.setAttribute('y', iy);
-      interRect.setAttribute('width', Math.max(0, ix2 - ix));
-      interRect.setAttribute('height', Math.max(0, iy2 - iy));
-    } else {
-      interRect.setAttribute('width', 0);
-      interRect.setAttribute('height', 0);
-    }
-
-    setText('iouValue', metrics.iou.toFixed(2));
-    setText('iouFormula', '交 ' + Math.round(metrics.inter) + ' ÷ 并 ' +
-      Math.round(metrics.union) + ' = ' + metrics.iou.toFixed(4));
-    setText('iouP', metrics.precision.toFixed(2));
-    setText('iouR', metrics.recall.toFixed(2));
-    setText('iouF1', metrics.f1.toFixed(2));
-    setText('ledgerTP', Math.round(metrics.tp));
-    setText('ledgerFP', Math.round(metrics.fp));
-    setText('ledgerFN', Math.round(metrics.fn));
-    setText('ledgerTN', Math.round(metrics.tn));
-    setText('diceValue', metrics.dice.toFixed(2));
-
-    var fill = $('iouMeterFill');
-    var mark = $('iouMeterMark');
-    if (fill) { fill.style.width = (metrics.iou * 100).toFixed(2) + '%'; }
-    if (mark) { mark.style.left = (iouState.threshold * 100).toFixed(2) + '%'; }
-
-    var meter = document.querySelector('.meter');
-    if (meter) {
-      meter.setAttribute('aria-label', 'IoU ' + metrics.iou.toFixed(2) +
-        '，判定阈值 ' + iouState.threshold.toFixed(2));
-    }
-
-    if (iouDecision) {
-      iouDecision.classList.toggle('is-tp', decision.pass);
-      iouDecision.classList.toggle('is-fp', !decision.pass);
-      iouDecision.lastElementChild.textContent = decision.text;
-    }
-
-    var matchedPreset = null;
-    M.PRESETS.forEach(function (preset) {
-      if (sameRect(preset.pred, iouState.pred)) { matchedPreset = preset.id; }
-    });
-    document.querySelectorAll('.preset').forEach(function (button) {
-      button.setAttribute('aria-pressed',
-        button.getAttribute('data-preset') === matchedPreset ? 'true' : 'false');
-    });
-
-    if (announce) { announceIou(metrics, decision); }
-  }
-
-  function svgPoint(event) {
-    if (!iouSvg || !iouSvg.getScreenCTM) { return null; }
-    var point = iouSvg.createSVGPoint();
-    point.x = event.clientX;
-    point.y = event.clientY;
-    var matrix = iouSvg.getScreenCTM();
-    if (!matrix) { return null; }
-    return point.matrixTransform(matrix.inverse());
-  }
-
-  function beginDrag(event, key, mode) {
-    if (event.pointerType === 'mouse' && event.button !== 0) { return; }
-    var p = svgPoint(event);
-    if (!p) { return; }
-    event.preventDefault();
-    setActiveBox(key);
-    dragState = {
-      key: key,
-      mode: mode,
-      pointerId: event.pointerId,
-      startX: p.x,
-      startY: p.y,
-      origin: {
-        x: iouState[key].x,
-        y: iouState[key].y,
-        w: iouState[key].w,
-        h: iouState[key].h
-      }
-    };
-    if (iouSvg.setPointerCapture) {
-      iouSvg.setPointerCapture(event.pointerId);
-    }
-    if (iouSvg.focus) {
-      try { iouSvg.focus({ preventScroll: true }); } catch (err) { iouSvg.focus(); }
+  function setText(id, value, flash) {
+    var el = $(id);
+    if (!el) { return; }
+    var changed = el.textContent !== value;
+    el.textContent = value;
+    if (changed && flash) {
+      el.classList.remove('value-flash');
+      void el.offsetWidth;
+      el.classList.add('value-flash');
     }
   }
+  function svgMoney(n) { return Math.round(n * 10000) / 10000; }
 
-  function onPointerMove(event) {
-    if (!dragState || event.pointerId !== dragState.pointerId) { return; }
-    var p = svgPoint(event);
-    if (!p) { return; }
-    var origin = dragState.origin;
-    var box = iouState[dragState.key];
+  /* --------------------------------------------------------- geometry */
 
-    if (dragState.mode === 'move') {
-      box.x = clamp(round(origin.x + p.x - dragState.startX), 0, 100 - origin.w);
-      box.y = clamp(round(origin.y + p.y - dragState.startY), 0, 100 - origin.h);
-    } else {
-      box.w = clamp(round(p.x - origin.x), 6, 100 - origin.x);
-      box.h = clamp(round(p.y - origin.y), 6, 100 - origin.y);
+  function syncCanvas(res) {
+    var p = state.pred;
+    var gt = res.gt;
+    var inter = res.overlap;
+
+    predBox.setAttribute('x', p.x.toFixed(2));
+    predBox.setAttribute('y', p.y.toFixed(2));
+    predBox.setAttribute('width', p.w.toFixed(2));
+    predBox.setAttribute('height', p.h.toFixed(2));
+
+    var ix = Math.max(gt.x, p.x);
+    var iy = Math.max(gt.y, p.y);
+    var iw = Math.max(0, Math.min(gt.x + gt.w, p.x + p.w) - ix);
+    var ih = Math.max(0, Math.min(gt.y + gt.h, p.y + p.h) - iy);
+
+    ['interRect', 'interHatchRect'].forEach(function (id) {
+      var el = $(id);
+      el.setAttribute('x', ix.toFixed(2));
+      el.setAttribute('y', iy.toFixed(2));
+      el.setAttribute('width', iw.toFixed(2));
+      el.setAttribute('height', ih.toFixed(2));
+    });
+
+    var interLabel = $('interLabel');
+    interLabel.setAttribute('x', (ix + iw / 2).toFixed(2));
+    interLabel.setAttribute('y', (iy + ih / 2 + 2.2).toFixed(2));
+    interLabel.style.opacity = iw > 2 && ih > 2 ? '0.9' : '0';
+
+    var gtLabel = $('gtLabel');
+    gtLabel.setAttribute('x', (gt.x + 1.2).toFixed(2));
+    gtLabel.setAttribute('y', (gt.y + 3.4).toFixed(2));
+
+    var predLabel = $('predLabel');
+    var lx = clamp(p.x + 1.2, 2, 98);
+    var ly = p.y + p.h + 3.1;
+    if (ly > 97.5) { ly = p.y + p.h - 1.6; }
+    predLabel.setAttribute('x', lx.toFixed(2));
+    predLabel.setAttribute('y', ly.toFixed(2));
+    predLabel.setAttribute('text-anchor', 'start');
+
+    predResize.setAttribute('transform',
+      'translate(' + (p.x + p.w - 0.8).toFixed(2) + ' ' + (p.y + p.h - 0.8).toFixed(2) + ')');
+  }
+
+  /* ---------------------------------------------------------- ledger */
+
+  function syncLedger(res) {
+    var o = res.overlap;
+    setText('interArea', String(Math.round(o.inter)), true);
+    setText('unionArea', String(Math.round(o.union)), true);
+    setText('iouFormula', fmt(o.iou, 4), true);
+    setText('iouValue', fmt(o.iou, 4), true);
+    setText('iouPercent', pct(o.iou, 1), true);
+    setText('railIou', fmt(o.iou, 4), true);
+    setText('gtArea', String(Math.round(o.gtArea)), true);
+    setText('predArea', String(Math.round(o.predArea)), true);
+    setText('gtOnly', String(Math.round(o.gtOnly)), true);
+    setText('predOnly', String(Math.round(o.predOnly)), true);
+    setText('stackUnion', String(Math.round(o.union)) + ' u²');
+    setText('sumGtOnly', String(Math.round(o.gtOnly)), true);
+    setText('sumInter', String(Math.round(o.inter)), true);
+    setText('sumPredOnly', String(Math.round(o.predOnly)), true);
+    setText('sumUnion', String(Math.round(o.union)), true);
+
+    var total = o.union || 1;
+    $('stackGtOnly').style.width = (o.gtOnly / total * 100).toFixed(3) + '%';
+    $('stackInter').style.width = (o.inter / total * 100).toFixed(3) + '%';
+    $('stackPredOnly').style.width = (o.predOnly / total * 100).toFixed(3) + '%';
+
+    var ring = $('iouRingProgress');
+    var circumference = 2 * Math.PI * 49;
+    ring.style.strokeDasharray = circumference.toFixed(2);
+    ring.style.strokeDashoffset = (circumference * (1 - o.iou)).toFixed(2);
+    ring.style.stroke = res.active.hit ? 'var(--hit)' : 'var(--pred)';
+    $('iouRing').setAttribute('aria-label',
+      'IoU ' + fmt(o.iou, 4) + '，交叠面积 ' + Math.round(o.inter) + '，并集面积 ' + Math.round(o.union));
+  }
+
+  /* --------------------------------------------------------- verdict */
+
+  function syncVerdict(res) {
+    setText('verdictIou', fmt(res.overlap.iou, 4), true);
+    setText('tauValue', fmt(res.tau, 2), true);
+    setText('tauOut', fmt(res.tau, 2));
+
+    var stamp = $('verdictStamp');
+    var role = res.active.hit ? 'tp' : 'fp';
+    var changed = lastVerdictRole !== null && lastVerdictRole !== role;
+    stamp.setAttribute('data-role', role);
+    $('verdictRole').textContent = res.active.hit ? 'TP' : 'FP';
+    $('verdictRoleZh').textContent = res.active.hit ? '命中' : '误报';
+    stamp.querySelector('.stamp-en').textContent = res.active.hit ? 'MATCH' : 'MISS';
+    if (changed) {
+      stamp.classList.remove('is-flipping');
+      void stamp.offsetWidth;
+      stamp.classList.add('is-flipping');
     }
-    renderIou(false);
+    lastVerdictRole = role;
+
+    $('verdictSentence').textContent = res.active.hit
+      ? 'IoU ' + fmt(res.overlap.iou, 4) + ' ≥ τ ' + fmt(res.tau, 2) + '，活预测记 TP，匹配结果进入下方成绩单。'
+      : 'IoU ' + fmt(res.overlap.iou, 4) + ' < τ ' + fmt(res.tau, 2) + '，活预测记 FP，并产生 1 个漏检 FN。';
+
+    var margin = res.overlap.iou - res.tau;
+    var marginText = (margin >= 0 ? '+' : '−') + fmt(Math.abs(margin), 4);
+    setText('gateMargin', marginText, true);
+    $('gateMarginRow').setAttribute('data-state', margin >= 0 ? 'positive' : 'negative');
+
+    var tauPct = res.tau * 100;
+    var iouPctGate = res.overlap.iou * 100;
+    $('gateFpZone').style.width = tauPct.toFixed(2) + '%';
+    $('gateTpZone').style.width = (100 - tauPct).toFixed(2) + '%';
+    var tauMarker = $('gateTauMarker');
+    var iouMarker = $('gateIouMarker');
+    tauMarker.style.left = tauPct.toFixed(2) + '%';
+    iouMarker.style.left = iouPctGate.toFixed(2) + '%';
+    tauMarker.classList.toggle('is-right', tauPct > 78);
+    iouMarker.classList.toggle('is-right', iouPctGate > 78);
+    setText('gateTauLabel', 'τ ' + fmt(res.tau, 2));
+    setText('gateIouLabel', 'IoU ' + fmt(res.overlap.iou, 4));
+    $('iouGate').setAttribute('aria-label',
+      'IoU ' + fmt(res.overlap.iou, 4) + '，阈值 ' + fmt(res.tau, 2) + '，判定余量 ' + marginText +
+      '，判为 ' + (res.active.hit ? 'TP' : 'FP'));
   }
 
-  function endDrag(event) {
-    if (!dragState) { return; }
-    if (event && event.pointerId !== dragState.pointerId) { return; }
-    if (iouSvg.releasePointerCapture && event) {
-      try { iouSvg.releasePointerCapture(event.pointerId); } catch (err) { /* already released */ }
-    }
-    dragState = null;
-    renderIou(true);
-  }
+  /* ------------------------------------------------------- scoreboard */
 
-  if (iouSvg) {
-    gtBox.addEventListener('pointerdown', function (event) { beginDrag(event, 'gt', 'move'); });
-    predBox.addEventListener('pointerdown', function (event) { beginDrag(event, 'pred', 'move'); });
-    gtHandle.addEventListener('pointerdown', function (event) { beginDrag(event, 'gt', 'resize'); });
-    predHandle.addEventListener('pointerdown', function (event) { beginDrag(event, 'pred', 'resize'); });
-    iouSvg.addEventListener('pointermove', onPointerMove);
-    iouSvg.addEventListener('pointerup', endDrag);
-    iouSvg.addEventListener('pointercancel', endDrag);
+  function syncScore(res) {
+    var a = res.activeClassResult;
+    setText('precisionValue', fmt(a.precision, 3), true);
+    setText('recallValue', fmt(a.recall, 3), true);
+    setText('f1Value', fmt(a.f1, 3), true);
+    setText('tpCount', String(a.tp), true);
+    setText('fpCount', String(a.fp), true);
+    setText('fnCount', String(a.fn), true);
+    setText('keptCount', String(a.kept), true);
 
-    iouSvg.addEventListener('keydown', function (event) {
-      var arrows = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
-      if (arrows.indexOf(event.key) === -1) { return; }
-      event.preventDefault();
-      var step = event.shiftKey ? 5 : 1;
-      var box = iouState[iouState.active];
-      if (event.key === 'ArrowLeft') { box.x = clamp(box.x - step, 0, 100 - box.w); }
-      if (event.key === 'ArrowRight') { box.x = clamp(box.x + step, 0, 100 - box.w); }
-      if (event.key === 'ArrowUp') { box.y = clamp(box.y - step, 0, 100 - box.h); }
-      if (event.key === 'ArrowDown') { box.y = clamp(box.y + step, 0, 100 - box.h); }
-      renderIou(true);
+    $('tpCard').setAttribute('data-active', res.active.hit ? 'true' : 'false');
+    $('fpCard').setAttribute('data-active', res.active.hit ? 'false' : 'true');
+    $('fnCard').setAttribute('data-active', res.active.hit ? 'false' : 'true');
+
+    var all = [];
+    res.classes.forEach(function (c) {
+      c.predictions.forEach(function (p) { all.push(p); });
     });
-  }
+    all.sort(function (x, y) { return y.score - x.score || x.id - y.id; });
 
-  document.querySelectorAll('.box-switch button').forEach(function (button) {
-    button.addEventListener('click', function () {
-      setActiveBox(button.getAttribute('data-box-select'));
-      if (iouSvg && iouSvg.focus) {
-        try { iouSvg.focus({ preventScroll: true }); } catch (err) { iouSvg.focus(); }
-      }
-    });
-  });
-
-  document.querySelectorAll('.preset').forEach(function (button) {
-    button.addEventListener('click', function () {
-      var id = button.getAttribute('data-preset');
-      var preset = M.PRESETS.filter(function (row) { return row.id === id; })[0];
-      if (!preset) { return; }
-      iouState.pred = {
-        x: preset.pred.x,
-        y: preset.pred.y,
-        w: preset.pred.w,
-        h: preset.pred.h
-      };
-      setActiveBox('pred');
-      renderIou(true);
-    });
-  });
-
-  var iouThreshold = $('iouThreshold');
-  if (iouThreshold) {
-    iouThreshold.style.setProperty('--fill',
-      ((Number(iouThreshold.value) - 5) / (95 - 5) * 100) + '%');
-    iouThreshold.addEventListener('input', function () {
-      iouState.threshold = Number(iouThreshold.value) / 100;
-      iouThreshold.style.setProperty('--fill',
-        ((Number(iouThreshold.value) - 5) / (95 - 5) * 100) + '%');
-      setText('iouThresholdOut', iouState.threshold.toFixed(2));
-      iouThreshold.setAttribute('aria-valuetext', 'IoU 阈值 ' + iouState.threshold.toFixed(2));
-      renderIou(true);
-    });
-    iouThreshold.setAttribute('aria-valuetext', 'IoU 阈值 0.50');
-  }
-
-  syncActiveBox();
-  renderIou(false);
-
-  /* ---------------------------------------------------------- PR lab */
-
-  var prThresholdValue = 50;
-  var prThreshold = $('prThreshold');
-  var confidenceStrip = $('confidenceStrip');
-  var scanBtn = $('scanBtn');
-  var scanBtnText = $('scanBtnText');
-  var prLive = $('prLive');
-  var prLiveTimer = null;
-  var predEls = [];
-  var scanFrame = null;
-  var scanValue = 0;
-  var scanDirection = 1;
-  var scanLastTime = 0;
-
-  function buildConfidenceStrip() {
-    if (!confidenceStrip) { return; }
-    confidenceStrip.innerHTML = M.PREDICTIONS.map(function (p, index) {
-      return '<div class="pred' + (p.hit ? '' : ' is-miss') + '" role="img" ' +
-        'aria-label="第 ' + (index + 1) + ' 条预测，置信度 ' + p.score +
-        '，' + (p.hit ? '正确命中' : '误报') + '">' +
-        '<span class="pred-bar-wrap"><span class="pred-bar" style="--h:' + p.score + '%">' +
-        '<span class="pred-mark" aria-hidden="true">' + (p.hit ? '✓' : '✗') + '</span>' +
-        '</span></span>' +
-        '<span class="pred-score">' + p.score + '</span>' +
-        '</div>';
-    }).join('');
-    predEls = Array.prototype.slice.call(confidenceStrip.querySelectorAll('.pred'));
-  }
-
-  function renderPRChart(metrics) {
-    var svg = $('prChart');
-    if (!svg) { return; }
-
-    var data = M.prCurve();
-    var L = 13;
-    var R = 94;
-    var T = 9;
-    var B = 84;
-
-    function xScale(r) { return L + r * (R - L); }
-    function yScale(p) { return B - p * (B - T); }
-
-    var grid = '';
-    var tickValues = [0, 0.2, 0.4, 0.6, 0.8, 1];
-    tickValues.forEach(function (v) {
-      var x = xScale(v);
-      var y = yScale(v);
-      grid += '<line class="chart-grid" x1="' + x + '" y1="' + T +
-        '" x2="' + x + '" y2="' + B + '"></line>';
-      grid += '<line class="chart-grid" x1="' + L + '" y1="' + y +
-        '" x2="' + R + '" y2="' + y + '"></line>';
-    });
-
-    var ticks = '';
-    [0, 0.5, 1].forEach(function (v) {
-      ticks += '<text class="chart-tick" x="' + xScale(v) + '" y="' + (B + 5.4) +
-        '" text-anchor="middle">' + v.toFixed(1) + '</text>';
-      ticks += '<text class="chart-tick" x="' + (L - 2.6) + '" y="' + (yScale(v) + 1.1) +
-        '" text-anchor="end">' + v.toFixed(1) + '</text>';
-    });
-
-    var maxPrecision = data.raw.reduce(function (m, point) {
-      return Math.max(m, point.precision);
-    }, 0);
-
-    var recalls = [];
-    data.raw.forEach(function (point) {
-      if (recalls.indexOf(point.recall) === -1) { recalls.push(point.recall); }
-    });
-    recalls.sort(function (a, b) { return a - b; });
-
-    var path = 'M ' + xScale(0).toFixed(2) + ' ' + yScale(maxPrecision).toFixed(2);
-    var currentPrecision = maxPrecision;
-
-    recalls.forEach(function (r) {
-      path += ' H ' + xScale(r).toFixed(2);
-      var nextPrecision = null;
-      data.raw.forEach(function (point) {
-        if (point.recall > r + 1e-9) {
-          nextPrecision = Math.max(nextPrecision === null ? 0 : nextPrecision, point.precision);
-        }
-      });
-      if (nextPrecision !== null) {
-        path += ' V ' + yScale(nextPrecision).toFixed(2);
-        currentPrecision = nextPrecision;
-      }
-    });
-
-    var areaPath = path +
-      ' L ' + xScale(1).toFixed(2) + ' ' + yScale(0).toFixed(2) +
-      ' L ' + xScale(0).toFixed(2) + ' ' + yScale(0).toFixed(2) + ' Z';
-
-    var rawDots = data.raw.map(function (point) {
-      return '<circle class="chart-point" cx="' + xScale(point.recall).toFixed(2) +
-        '" cy="' + yScale(point.precision).toFixed(2) + '" r="0.7"></circle>';
-    }).join('');
-
-    var currentX = xScale(metrics.recall);
-    var currentY = yScale(metrics.precision);
-    var currentMarkup =
-      '<line class="chart-current-line" x1="' + currentX.toFixed(2) + '" y1="' + currentY.toFixed(2) +
-      '" x2="' + currentX.toFixed(2) + '" y2="' + yScale(0).toFixed(2) + '"></line>' +
-      '<line class="chart-current-line" x1="' + currentX.toFixed(2) + '" y1="' + currentY.toFixed(2) +
-      '" x2="' + xScale(0).toFixed(2) + '" y2="' + currentY.toFixed(2) + '"></line>' +
-      '<circle class="chart-current" cx="' + currentX.toFixed(2) + '" cy="' + currentY.toFixed(2) +
-      '" r="1.7"></circle>';
-
-    svg.innerHTML =
-      '<title>Precision-Recall 曲线</title>' +
-      '<desc>横轴 Recall，纵轴 Precision。当前阈值 ' + metrics.threshold +
-      '，已采纳 ' + metrics.k + ' 条预测，P ' + metrics.precision.toFixed(4) +
-      '，R ' + metrics.recall.toFixed(4) + '。全点插值 AP 0.78。</desc>' +
-      '<rect x="' + L + '" y="' + T + '" width="' + (R - L) + '" height="' + (B - T) +
-      '" fill="rgba(217,255,67,.10)"></rect>' +
-      grid + ticks +
-      '<line class="chart-axis" x1="' + L + '" y1="' + B + '" x2="' + R + '" y2="' + B + '"></line>' +
-      '<line class="chart-axis" x1="' + L + '" y1="' + T + '" x2="' + L + '" y2="' + B + '"></line>' +
-      '<path class="chart-area" d="' + areaPath + '"></path>' +
-      '<path class="chart-curve" d="' + path + '"></path>' +
-      rawDots + currentMarkup +
-      '<text class="chart-axis-title" x="' + ((L + R) / 2) + '" y="96">Recall →</text>' +
-      '<text class="chart-axis-title" x="4.5" y="' + ((T + B) / 2) +
-      '" transform="rotate(-90 4.5 ' + ((T + B) / 2) + ')" text-anchor="middle">Precision ↑</text>';
-
-    svg.setAttribute('aria-label', 'Precision-Recall 曲线。当前阈值 ' + metrics.threshold +
-      '，Precision ' + metrics.precision.toFixed(4) + '，Recall ' +
-      metrics.recall.toFixed(4) + '，全点插值 AP 0.78。');
-  }
-
-  function announcePR(metrics) {
-    window.clearTimeout(prLiveTimer);
-    prLiveTimer = window.setTimeout(function () {
-      if (!prLive) { return; }
-      prLive.textContent = '阈值 ' + metrics.threshold +
-        '，已采纳 ' + metrics.k + ' 条，TP ' + metrics.tp +
-        '，FP ' + metrics.fp + '，FN ' + metrics.fn +
-        '，Precision ' + metrics.precision.toFixed(4) +
-        '，Recall ' + metrics.recall.toFixed(4) +
-        '，F1 ' + metrics.f1.toFixed(4) + '。';
-    }, 180);
-  }
-
-  function renderPR(announce) {
-    var metrics = M.computeAtThreshold(prThresholdValue);
-
-    setText('prP', metrics.precision.toFixed(4));
-    setText('prR', metrics.recall.toFixed(4));
-    setText('prF1', metrics.f1.toFixed(4));
-    setText('prTP', metrics.tp);
-    setText('prFP', metrics.fp);
-    setText('prFN', metrics.fn);
-    setText('prK', metrics.k);
-    setText('prThresholdOut', metrics.threshold);
-    setText('prFormulaThreshold', metrics.threshold);
-
-    if (prThreshold) {
-      prThreshold.value = String(metrics.threshold);
-      prThreshold.style.setProperty('--fill', metrics.threshold + '%');
-      prThreshold.setAttribute('aria-valuetext',
-        '置信度阈值 ' + metrics.threshold + '，已采纳 ' + metrics.k + ' 条预测');
-    }
-
-    metrics.predictions.forEach(function (prediction, index) {
-      var el = predEls[index];
-      if (!el) { return; }
-      el.classList.toggle('is-lit', prediction.adopted);
-      el.classList.toggle('is-miss', !prediction.hit);
-      var label = '第 ' + (index + 1) + ' 条预测，置信度 ' + prediction.score +
-        '，' + (prediction.hit ? '正确命中' : '误报') +
-        '，' + (prediction.adopted ? '已采纳' : '未达阈值');
-      el.setAttribute('aria-label', label);
+    all.forEach(function (p) {
+      var bar = confBars[p.id];
+      if (!bar) { return; }
+      var x = clamp((100 - p.score) / 50 * 100, 0, 100);
+      bar.style.left = 'calc(' + x.toFixed(2) + '% - 2px)';
+      bar.style.height = Math.max(8, (p.score / 100) * 100).toFixed(1) + '%';
+      bar.classList.toggle('is-miss', !p.hit);
+      bar.classList.toggle('is-dim', !p.adopted);
+      bar.classList.toggle('is-active', p.active);
+      bar.title = (p.cls === 'cat' ? '猫' : p.cls) + ' #' + p.id + ' · score ' + p.score +
+        ' · IoU ' + fmt(p.iou, 3) + ' · ' + (p.hit ? 'TP' : 'FP') + (p.adopted ? ' · 采纳' : ' · 未采纳');
     });
 
     var line = $('confThresholdLine');
     if (line) {
-      line.style.setProperty('--thr-px', (metrics.threshold / 100 * 128).toFixed(2) + 'px');
-      line.style.setProperty('--thr-mobile-px', (metrics.threshold / 100 * 110).toFixed(2) + 'px');
+      var lx = clamp((100 - res.conf) / 50 * 100, 0, 100);
+      line.style.left = lx.toFixed(2) + '%';
+      line.setAttribute('data-label', 'c ' + res.conf);
     }
-    setText('confThresholdLabel', '阈值 ' + metrics.threshold);
-
-    renderPRChart(metrics);
-    setText('prChartNote', '当前阈值 ' + metrics.threshold +
-      ' · P ' + metrics.precision.toFixed(4) +
-      ' / R ' + metrics.recall.toFixed(4) +
-      ' · 全点插值 AP = ' + M.computeAP().toFixed(4));
-
-    if (announce) { announcePR(metrics); }
+    var activeBar = null;
+    all.forEach(function (p) { if (p.active) { activeBar = p; } });
+    var activeLabel = $('confActiveLabel');
+    if (activeLabel && activeBar) {
+      activeLabel.style.left = clamp((100 - activeBar.score) / 50 * 100, 0, 100).toFixed(2) + '%';
+      activeLabel.textContent = '活 ' + activeBar.score;
+    }
+    $('confidenceStrip').setAttribute('aria-label',
+      '17 条预测的置信度条带；置信度门槛 ' + res.conf + '，采纳 ' + a.kept + ' 条');
   }
 
-  function stopScan() {
-    if (scanFrame !== null) {
-      window.cancelAnimationFrame(scanFrame);
-      scanFrame = null;
-    }
-    if (scanBtn) { scanBtn.setAttribute('aria-pressed', 'false'); }
-    if (scanBtnText) { scanBtnText.textContent = '自动扫描阈值'; }
-  }
-
-  function scanTick(timestamp) {
-    if (scanFrame === null) { return; }
-    if (!scanLastTime) { scanLastTime = timestamp; }
-    var delta = Math.min(64, timestamp - scanLastTime);
-    scanLastTime = timestamp;
-    scanValue += delta * 0.065 * scanDirection;
-    if (scanValue >= 100) {
-      scanValue = 100;
-      scanDirection = -1;
-    } else if (scanValue <= 0) {
-      scanValue = 0;
-      scanDirection = 1;
-    }
-    prThresholdValue = Math.round(scanValue);
-    renderPR(false);
-    scanFrame = window.requestAnimationFrame(scanTick);
-  }
-
-  function startScan() {
-    if (scanFrame !== null) {
-      stopScan();
-      return;
-    }
-    scanValue = 0;
-    scanDirection = 1;
-    scanLastTime = 0;
-    prThresholdValue = 0;
-    renderPR(false);
-    if (scanBtn) { scanBtn.setAttribute('aria-pressed', 'true'); }
-    if (scanBtnText) { scanBtnText.textContent = '停止扫描'; }
-    scanFrame = window.requestAnimationFrame(scanTick);
-  }
-
-  buildConfidenceStrip();
-
-  if (prThreshold) {
-    prThreshold.addEventListener('input', function () {
-      stopScan();
-      prThresholdValue = Number(prThreshold.value);
-      renderPR(true);
+  function buildConfidenceStrip() {
+    var strip = $('confidenceStrip');
+    strip.innerHTML = '';
+    M.PREDICTIONS.slice().sort(function (a, b) { return b.score - a.score; }).forEach(function (p) {
+      var bar = document.createElement('span');
+      bar.className = 'conf-bar';
+      bar.setAttribute('data-pred', String(p.id));
+      strip.appendChild(bar);
+      confBars[p.id] = bar;
     });
+    var line = document.createElement('span');
+    line.className = 'conf-threshold-line';
+    line.id = 'confThresholdLine';
+    strip.appendChild(line);
+    var label = document.createElement('span');
+    label.className = 'conf-active-label';
+    label.id = 'confActiveLabel';
+    strip.appendChild(label);
   }
 
-  if (scanBtn) {
-    scanBtn.addEventListener('click', startScan);
+  /* ------------------------------------------------------------ PR / AP */
+
+  function curvePath(curve, closeToBaseline) {
+    if (!curve || !curve.length) { return ''; }
+    var H = 62;
+    var x = function (r) { return (r * 100).toFixed(3); };
+    var y = function (p) { return (H - p * H).toFixed(3); };
+    var d = 'M ' + x(curve[0].recall) + ' ' + y(curve[0].precision);
+    for (var i = 1; i < curve.length; i += 1) {
+      d += ' L ' + x(curve[i].recall) + ' ' + y(curve[i - 1].precision);
+      d += ' L ' + x(curve[i].recall) + ' ' + y(curve[i].precision);
+    }
+    if (closeToBaseline) {
+      var last = curve[curve.length - 1];
+      d += ' L ' + x(last.recall) + ' ' + H + ' L ' + x(curve[0].recall) + ' ' + H + ' Z';
+    }
+    return d;
   }
 
-  setText('apValue', M.computeAP().toFixed(2));
-  renderPR(false);
+  function syncPR(res) {
+    var active = res.activeClassResult;
+    var currentPath = null;
 
-  /* --------------------------------------------------------- mAP lab */
-
-  var mapValue = $('mapValue');
-  if (mapValue) {
-    var map = M.computeMAP();
-    mapValue.textContent = map.toFixed(2);
-  }
-
-  var mapFormula = $('mapFormula');
-  if (mapFormula) {
-    var parts = M.AP_BY_CLASS.map(function (row) { return row.ap.toFixed(2); });
-    mapFormula.innerHTML = '(' + parts.join(' + ') + ') ÷ ' + parts.length +
-      '<br>= ' + M.computeMAP().toFixed(2);
-  }
-
-  /* ------------------------------------------------------- glossary */
-
-  var filterButtons = Array.prototype.slice.call(document.querySelectorAll('.filter-btn'));
-  var termCards = Array.prototype.slice.call(document.querySelectorAll('.term-card'));
-  var filterCount = $('filterCount');
-  var filterLive = $('filterLive');
-  var filterLabels = {
-    all: '全部',
-    detection: '检测',
-    segmentation: '分割',
-    classification: '分类',
-    generation: '生成'
-  };
-
-  filterButtons.forEach(function (button) {
-    button.addEventListener('click', function () {
-      var filter = button.getAttribute('data-filter');
-      filterButtons.forEach(function (other) {
-        other.setAttribute('aria-pressed', other === button ? 'true' : 'false');
-      });
-
-      var visible = 0;
-      termCards.forEach(function (card) {
-        var show = filter === 'all' || card.getAttribute('data-category') === filter;
-        card.hidden = !show;
-        if (show) { visible += 1; }
-      });
-
-      if (filterCount) {
-        filterCount.textContent = visible + ' / ' + termCards.length + ' 个词条';
+    res.classes.forEach(function (c) {
+      var path = curvePaths[c.key];
+      if (!path) {
+        path = document.createElementNS(SVG_NS, 'path');
+        path.setAttribute('data-class', c.key);
+        $('curveGroup').appendChild(path);
+        curvePaths[c.key] = path;
       }
-      if (filterLive) {
-        filterLive.textContent = '已筛选「' + filterLabels[filter] +
-          '」分类，显示 ' + visible + ' 个词条。';
+      path.setAttribute('d', curvePath(c.curve, false));
+      path.setAttribute('class', c.key === res.activeClass ? 'is-current' : 'is-muted');
+      if (c.key === res.activeClass) { currentPath = path; }
+    });
+    if (currentPath) { $('curveGroup').appendChild(currentPath); }
+    $('apArea').setAttribute('d', curvePath(active.curve, true));
+
+    var wp = active.workingPoint;
+    var px = wp.recall * 100;
+    var py = 62 - wp.precision * 62;
+    $('workVLine').setAttribute('x1', px.toFixed(3));
+    $('workVLine').setAttribute('x2', px.toFixed(3));
+    $('workHLine').setAttribute('y1', py.toFixed(3));
+    $('workHLine').setAttribute('y2', py.toFixed(3));
+
+    var cross = $('prCrosshair');
+    cross.style.left = px.toFixed(3) + '%';
+    cross.style.bottom = ((wp.precision * 100)).toFixed(3) + '%';
+    cross.setAttribute('data-edge', wp.recall > 0.72 ? 'right' : 'left');
+    $('crosshairLabel').textContent = 'P ' + fmt(wp.precision, 3) + ' · R ' + fmt(wp.recall, 3);
+
+    setText('apValue', fmt(active.ap, 3), true);
+    $('prCaption').innerHTML = '工作点 P ' + fmt(wp.precision, 3) + ' / R ' + fmt(wp.recall, 3) +
+      '<br>全点插值包络 · 只积分到最大召回';
+    $('prChart').setAttribute('aria-label',
+      '四类 PR 曲线；当前猫类 AP ' + fmt(active.ap, 3) + '，工作点 Precision ' +
+      fmt(wp.precision, 3) + '、Recall ' + fmt(wp.recall, 3));
+    $('tabAp').textContent = fmt(active.ap, 3);
+  }
+
+  /* --------------------------------------------------------------- mAP */
+
+  function buildMapBars() {
+    var wrap = $('mapBars');
+    wrap.innerHTML = '';
+    M.CLASSES.forEach(function (c) {
+      var row = document.createElement('div');
+      row.className = 'map-row';
+      row.setAttribute('data-class', c.key);
+      row.innerHTML =
+        '<span class="map-cat">' + c.label + '<small>' + c.en + '</small></span>' +
+        '<span class="map-track"><span class="map-bar-fill"></span></span>' +
+        '<span class="map-val">0.000</span>';
+      wrap.appendChild(row);
+      mapRows[c.key] = row;
+    });
+    var line = document.createElement('span');
+    line.className = 'map-average-line';
+    line.id = 'mapAverageLine';
+    wrap.appendChild(line);
+  }
+
+  function syncMap(res) {
+    res.classes.forEach(function (c) {
+      var row = mapRows[c.key];
+      if (!row) { return; }
+      row.querySelector('.map-bar-fill').style.width = (c.ap * 100).toFixed(2) + '%';
+      row.querySelector('.map-val').textContent = fmt(c.ap, 3);
+      row.classList.toggle('is-current', c.key === res.activeClass);
+    });
+    setText('mapValue', fmt(res.map, 3), true);
+    $('mapFormula').textContent = '(' + res.classes.map(function (c) { return fmt(c.ap, 3); }).join(' + ') + ') ÷ 4';
+    $('mapBars').setAttribute('aria-label',
+      '四类 AP：' + res.classes.map(function (c) { return c.label + ' ' + fmt(c.ap, 3); }).join('，') +
+      '；mAP ' + fmt(res.map, 3));
+    $('mapConclusion').textContent = res.active.hit
+      ? '猫 AP ' + fmt(res.activeClassResult.ap, 3) + ' · 四类平均 ' + fmt(res.map, 3) + '。把框拖回 GT，总分就往上走。'
+      : '猫 AP ' + fmt(res.activeClassResult.ap, 3) + ' · mAP ' + fmt(res.map, 3) + '：一次未命中，四类平均被向下拽。';
+    $('tabMap').textContent = fmt(res.map, 3);
+    $('tabIou').textContent = fmt(res.overlap.iou, 4);
+    positionMapAverage();
+  }
+
+  function positionMapAverage() {
+    var line = $('mapAverageLine');
+    var track = document.querySelector('#mapBars .map-track');
+    if (!line || !track || !lastResult) { return; }
+    var trackRect = track.getBoundingClientRect();
+    var wrapRect = $('mapBars').getBoundingClientRect();
+    if (!trackRect.width) { line.style.display = 'none'; return; }
+    line.style.display = 'block';
+    line.style.left = (trackRect.left - wrapRect.left + trackRect.width * lastResult.map).toFixed(1) + 'px';
+  }
+
+  /* --------------------------------------------------------- top status */
+
+  function syncStatus(res) {
+    var chip = document.querySelector('.status-chip');
+    var text = 'IoU ' + fmt(res.overlap.iou, 4) + ' · ' + (res.active.hit ? 'TP' : 'FP');
+    $('hudState').textContent = text;
+    if (chip) {
+      chip.classList.toggle('is-fp', !res.active.hit);
+      chip.setAttribute('aria-label', text);
+    }
+    document.title = res.active.hit
+      ? '指标推导台 · IoU ' + fmt(res.overlap.iou, 4) + ' · mAP ' + fmt(res.map, 3)
+      : '指标推导台 · IoU ' + fmt(res.overlap.iou, 4) + ' · FP';
+  }
+
+  /* --------------------------------------------------------- narration */
+
+  function narrate(prev, next, cause) {
+    if (!prev) { return; }
+    var a = prev;
+    var b = next;
+    var pi = fmt(a.overlap.iou, 4);
+    var ni = fmt(b.overlap.iou, 4);
+    if (a.active.hit !== b.active.hit) {
+      if (b.active.hit) {
+        return 'IoU ' + ni + ' 越过 τ=' + fmt(b.tau, 2) + '：FP→TP，成绩单 TP 格亮起，AP/mAP 上修。';
       }
+      return 'IoU ' + ni + ' 跌破 τ=' + fmt(b.tau, 2) + '：TP→FP，猫出现漏检 FN，AP/mAP 下修。';
+    }
+    if (cause === 'conf') {
+      return '置信度门槛 c ' + a.conf + '→' + b.conf + '：P ' + fmt(a.activeClassResult.precision, 3) +
+        '→' + fmt(b.activeClassResult.precision, 3) + '、R ' + fmt(a.activeClassResult.recall, 3) +
+        '→' + fmt(b.activeClassResult.recall, 3) + '；PR 准星移动，AP 不变。';
+    }
+    if (cause === 'tau') {
+      return 'τ ' + fmt(a.tau, 2) + '→' + fmt(b.tau, 2) + '：TP ' + a.activeClassResult.tp +
+        '→' + b.activeClassResult.tp + '，猫 AP ' + fmt(a.activeClassResult.ap, 3) +
+        '→' + fmt(b.activeClassResult.ap, 3) + '，mAP 同步重算。';
+    }
+    if (cause === 'reset') {
+      return '已重置：IoU 0.5625 · τ 0.50 · c 65；猫回到 TP 3 / FP 1 / FN 0。';
+    }
+    if (cause === 'resize') {
+      return '预测框缩放至 ' + b.pred.w.toFixed(1) + '×' + b.pred.h.toFixed(1) +
+        '：∩ ' + Math.round(a.overlap.inter) + '→' + Math.round(b.overlap.inter) +
+        ' u²，IoU ' + pi + '→' + ni + '，AP ' + fmt(a.activeClassResult.ap, 3) +
+        '→' + fmt(b.activeClassResult.ap, 3) + '。';
+    }
+    return 'IoU ' + pi + '→' + ni + '：∩ ' + Math.round(a.overlap.inter) + '→' +
+      Math.round(b.overlap.inter) + ' u²，判定保持 ' + (b.active.hit ? 'TP' : 'FP') +
+      '，AP ' + fmt(a.activeClassResult.ap, 3) + '→' + fmt(b.activeClassResult.ap, 3) + '。';
+  }
+
+  /* ------------------------------------------------------------- render */
+
+  function render(cause, options) {
+    var opts = options || {};
+    var prev = lastResult;
+    var res = M.evaluate({ pred: state.pred, tau: state.tau, conf: state.conf });
+    lastResult = res;
+
+    syncCanvas(res);
+    syncLedger(res);
+    syncVerdict(res);
+    syncScore(res);
+    syncPR(res);
+    syncMap(res);
+    syncStatus(res);
+
+    $('tauRange').value = String(state.tau);
+    $('confRange').value = String(state.conf);
+    $('tauOut').textContent = fmt(state.tau, 2);
+    $('confOut').textContent = String(state.conf);
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function (btn) {
+      var geo = PRESET_GEOMETRY[btn.getAttribute('data-preset')];
+      btn.setAttribute('aria-pressed', geo && sameRect(state.pred, geo) ? 'true' : 'false');
+    });
+
+    if (!opts.silent) {
+      var line = $('liveNarration');
+      if (line) { line.textContent = narrate(prev, res, cause) || line.textContent; }
+    }
+  }
+
+  /* ---------------------------------------------------------- pointers */
+
+  function pointerToSvg(evt) {
+    var pt = svg.createSVGPoint();
+    pt.x = evt.clientX;
+    pt.y = evt.clientY;
+    var ctm = svg.getScreenCTM();
+    return ctm ? pt.matrixTransform(ctm.inverse()) : { x: 0, y: 0 };
+  }
+
+  function startDrag(evt, mode) {
+    if (evt.button !== undefined && evt.button !== 0) { return; }
+    evt.preventDefault();
+    var p = pointerToSvg(evt);
+    drag = {
+      mode: mode,
+      pointerId: evt.pointerId,
+      startX: p.x,
+      startY: p.y,
+      origin: { x: state.pred.x, y: state.pred.y, w: state.pred.w, h: state.pred.h }
+    };
+    predBox.classList.add('is-dragging');
+    try { svg.setPointerCapture(evt.pointerId); } catch (err) { /* no-op */ }
+    try { svg.focus({ preventScroll: true }); } catch (err) { svg.focus(); }
+  }
+
+  function moveDrag(evt) {
+    if (!drag || evt.pointerId !== drag.pointerId) { return; }
+    evt.preventDefault();
+    var p = pointerToSvg(evt);
+    var dx = p.x - drag.startX;
+    var dy = p.y - drag.startY;
+    if (drag.mode === 'move') {
+      state.pred.x = clamp(drag.origin.x + dx, 0, 100 - state.pred.w);
+      state.pred.y = clamp(drag.origin.y + dy, 0, 100 - state.pred.h);
+    } else {
+      state.pred.w = clamp(drag.origin.w + dx, 8, 100 - state.pred.x);
+      state.pred.h = clamp(drag.origin.h + dy, 8, 100 - state.pred.y);
+    }
+    render(drag.mode, {});
+  }
+
+  function endDrag(evt) {
+    if (!drag) { return; }
+    if (evt && evt.pointerId !== undefined && evt.pointerId !== drag.pointerId) { return; }
+    predBox.classList.remove('is-dragging');
+    if (evt && svg.hasPointerCapture && svg.hasPointerCapture(evt.pointerId)) {
+      try { svg.releasePointerCapture(evt.pointerId); } catch (err) { /* no-op */ }
+    }
+    drag = null;
+  }
+
+  predBox.addEventListener('pointerdown', function (evt) { startDrag(evt, 'move'); });
+  predResize.addEventListener('pointerdown', function (evt) {
+    evt.stopPropagation();
+    startDrag(evt, 'resize');
+  });
+  svg.addEventListener('pointermove', moveDrag);
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', endDrag);
+
+  /* ---------------------------------------------------------- keyboard */
+
+  svg.addEventListener('keydown', function (evt) {
+    var key = evt.key;
+    if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'ArrowUp' && key !== 'ArrowDown') { return; }
+    evt.preventDefault();
+    var step = evt.shiftKey ? 5 : 1;
+    var p = state.pred;
+    if (evt.altKey) {
+      if (key === 'ArrowRight' || key === 'ArrowDown') {
+        if (key === 'ArrowRight') { p.w = clamp(p.w + step, 8, 100 - p.x); }
+        else { p.h = clamp(p.h + step, 8, 100 - p.y); }
+      } else if (key === 'ArrowLeft') {
+        p.w = clamp(p.w - step, 8, 100 - p.x);
+      } else {
+        p.h = clamp(p.h - step, 8, 100 - p.y);
+      }
+      render('resize', {});
+    } else {
+      if (key === 'ArrowLeft') { p.x = clamp(p.x - step, 0, 100 - p.w); }
+      if (key === 'ArrowRight') { p.x = clamp(p.x + step, 0, 100 - p.w); }
+      if (key === 'ArrowUp') { p.y = clamp(p.y - step, 0, 100 - p.h); }
+      if (key === 'ArrowDown') { p.y = clamp(p.y + step, 0, 100 - p.h); }
+      render('move', {});
+    }
+  });
+
+  /* ---------------------------------------------------------- controls */
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function (btn) {
+    btn.addEventListener('click', function () {
+      var geo = PRESET_GEOMETRY[btn.getAttribute('data-preset')];
+      if (!geo) { return; }
+      state.pred = { x: geo.x, y: geo.y, w: geo.w, h: geo.h };
+      render('preset', {});
+      svg.focus({ preventScroll: true });
     });
   });
+
+  $('tauRange').addEventListener('input', function () {
+    state.tau = M.clamp(Number(this.value), 0.3, 0.9);
+    render('tau', {});
+  });
+  $('confRange').addEventListener('input', function () {
+    state.conf = M.clamp(Number(this.value), 0, 100);
+    render('conf', {});
+  });
+
+  $('resetBtn').addEventListener('click', function () {
+    state.pred = { x: DEFAULT.pred.x, y: DEFAULT.pred.y, w: DEFAULT.pred.w, h: DEFAULT.pred.h };
+    state.tau = DEFAULT.tau;
+    state.conf = DEFAULT.conf;
+    render('reset', {});
+    svg.focus({ preventScroll: true });
+  });
+
+  document.addEventListener('keydown', function (evt) {
+    if ((evt.key === 'r' || evt.key === 'R') && !evt.metaKey && !evt.ctrlKey && !evt.altKey) {
+      var tag = (evt.target && evt.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { return; }
+      if ($('noteDialog').open) { return; }
+      evt.preventDefault();
+      $('resetBtn').click();
+    }
+  });
+
+  /* ------------------------------------------------------------- notes */
+
+  var NOTES = {
+    geometry: {
+      eyebrow: '01 / GEOMETRY',
+      title: '两个框，先看它们怎样相交',
+      body: '<p>真值框 GT 固定，预测框可以拖动、可以缩放。两者重叠的区域叫<span class="note-em">交集 ∩</span>；两个框一共覆盖到的区域叫<span class="note-em">并集 ∪</span>。</p>' +
+        '<code class="note-formula">∩ = overlap area\n∪ = GT + Pred − ∩\nIoU = ∩ / ∪</code>' +
+        '<p>画布坐标是 0–100，面积单位记作 u²。右下角手柄改变预测框的宽度和高度，不改变中心点。</p>'
+    },
+    iou: {
+      eyebrow: '02 / OVERLAP → IoU',
+      title: 'IoU 是交叠面积占并集的比例',
+      body: '<p>先把面积拆成三块：只有 GT 的 <span class="note-em">gtOnly</span>、共同命中的 <span class="note-em">∩</span>、只有预测的 <span class="note-em">predOnly</span>。它们拼起来正好是并集。</p>' +
+        '<code class="note-formula">IoU = ∩ / (GT + Pred − ∩)\n    = 1152 / (1600 + 1600 − 1152)\n    = 0.5625</code>' +
+        '<p>IoU 不看类别、不看置信度，只回答“这两个框贴得有多近”。它是整条因果链的第一颗齿轮。</p>'
+    },
+    tau: {
+      eyebrow: '03 / THRESHOLD',
+      title: 'τ 把连续的 IoU 变成离散的 TP / FP',
+      body: '<p>一个预测到底算不算命中？先定一条门槛 τ，再做一次比较：<span class="note-em">IoU ≥ τ</span> 记 TP，否则记 FP。</p>' +
+        '<code class="note-formula">hit = IoU ≥ τ\nTP = 匹配成功\nFP = 不匹配的预测</code>' +
+        '<p>τ 从 0.30 调到 0.90，同一只框可以在 TP 与 FP 之间翻面。门槛越严，漏检 FN 通常越多，PR 曲线也随之整体下移。</p>'
+    },
+    score: {
+      eyebrow: '04 / SCORECARD',
+      title: 'TP / FP / FN 是成绩单的三块积木',
+      body: '<p>置信度门槛 c 决定哪些预测被<span class="note-em">采纳</span>。在采纳的预测里，命中是 TP、误报是 FP；没被任何预测匹配上的 GT 是 FN。</p>' +
+        '<code class="note-formula">P = TP / (TP + FP)  报得准\nR = TP / (TP + FN)  找得全\nF1 = 2PR / (P + R)  两端平衡</code>' +
+        '<p>c 只移动当前工作点，不改变 AP：AP 的曲线本来就把所有 c 扫过一遍。所以拉动 c 时，P/R/F1 会动，AP 和 mAP 不动。</p>'
+    },
+    pr: {
+      eyebrow: '05 / PR → AP',
+      title: 'AP 是 PR 曲线下的面积',
+      body: '<p>把 17 条预测按置信度从高到低排队，每放行一条就得到一个 (Recall, Precision) 点。把点连成包络曲线，<span class="note-em">AP</span> 就是这条曲线下的<span class="note-em">面积</span>。</p>' +
+        '<code class="note-formula">P_interp(r) = max P(r′),  r′ ≥ r\nAP = Σ (Rₙ − Rₙ₋₁) · Pₙ</code>' +
+        '<p>本页使用 VOC 全点插值：某个召回率处的精度，取所有不低于该召回率处的最大精度。例如猫在 R = 2/3 的包络精度为 0.750，而不是该点的原始 0.667。</p>' +
+        '<p>十字准星是当前置信度门槛 c 的工作点；拖动 c 时准星移动，但 AP 面积保持不变。</p>'
+    },
+    map: {
+      eyebrow: '06 / MEAN',
+      title: 'mAP 是四类 AP 的算术平均',
+      body: '<p>猫、狗、汽车、行人各有一条 PR 曲线、各有一个 AP。把它们相加再除以 4，就得到 <span class="note-em">mAP@0.50</span>。</p>' +
+        '<code class="note-formula">mAP = (AP猫 + AP狗 + AP车 + AP人) / 4\n    = (0.833 + 0.750 + 0.917 + 0.556) / 4\n    = 0.764</code>' +
+        '<p>平均线是四类的共同基准。当前类是猫；把预测框拖到 IoU &lt; 0.50，猫的 AP 降到 0.500，mAP 跟着降到 0.681。</p>'
+    }
+  };
+
+  var dialog = $('noteDialog');
+  var lastNoteTrigger = null;
+
+  function openNote(key) {
+    var note = NOTES[key];
+    if (!note || !dialog) { return; }
+    $('noteEyebrow').textContent = note.eyebrow;
+    $('noteTitle').textContent = note.title;
+    $('noteBody').innerHTML = note.body;
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) { dialog.showModal(); }
+    } else {
+      dialog.setAttribute('open', '');
+    }
+    var close = $('noteClose');
+    if (close) { close.focus(); }
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-note]'), function (btn) {
+    btn.addEventListener('click', function () {
+      lastNoteTrigger = btn;
+      openNote(btn.getAttribute('data-note'));
+    });
+  });
+  $('noteClose').addEventListener('click', function () { dialog.close(); });
+  dialog.addEventListener('close', function () {
+    if (lastNoteTrigger && document.contains(lastNoteTrigger)) { lastNoteTrigger.focus(); }
+  });
+  dialog.addEventListener('click', function (evt) {
+    if (evt.target === dialog) { dialog.close(); }
+  });
+  dialog.addEventListener('cancel', function (evt) {
+    /* Escape is handled natively by <dialog>; this listener only exists so
+       closing never propagates into the canvas keyboard handler. */
+    evt.stopPropagation();
+  });
+
+  /* --------------------------------------------------------- stage tabs */
+
+  var stageButtons = Array.prototype.slice.call(document.querySelectorAll('#stageTabs [data-stage]'));
+  var stagePanels = Array.prototype.slice.call(document.querySelectorAll('[data-stage-panel]'));
+
+  function setStage(stage) {
+    $('app').setAttribute('data-stage', String(stage));
+    stagePanels.forEach(function (panel) {
+      panel.classList.toggle('is-stage-active', panel.getAttribute('data-stage-panel') === String(stage));
+    });
+    stageButtons.forEach(function (btn) {
+      var on = btn.getAttribute('data-stage') === String(stage);
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    requestAnimationFrame(positionMapAverage);
+  }
+
+  stageButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setStage(Number(btn.getAttribute('data-stage')));
+    });
+  });
+
+  window.addEventListener('resize', function () {
+    requestAnimationFrame(positionMapAverage);
+  });
+
+  /* ------------------------------------------------------------- boot */
+
+  function boot() {
+    buildConfidenceStrip();
+    buildMapBars();
+    setStage(1);
+    render('init', { silent: true });
+    positionMapAverage();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
 })();
