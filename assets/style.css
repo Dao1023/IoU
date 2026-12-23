@@ -1303,29 +1303,13 @@ input[type="range"]::-moz-range-thumb {
   left: 0; right: 0; bottom: 0;
   border-bottom: 1px dotted var(--line);
 }
-.conf-bar {
+.conf-canvas {
   position: absolute;
-  bottom: 0;
-  width: 3px;
-  border-radius: 1px 1px 0 0;
-  background: var(--hit);
-  opacity: 0.8;
-  transform: translateX(-50%);
-  max-height: 24px;
-  transition: height 160ms ease, opacity 160ms ease, background 160ms ease;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.conf-bar.is-miss { background: var(--pred); opacity: 0.65; }
-.conf-bar.is-dim { opacity: 0.19; }
-.conf-bar.is-active {
-  width: 4px;
-  opacity: 1;
-  box-shadow: 0 0 0 1px var(--card), 0 0 0 2px var(--ink);
-  z-index: 3;
-}
-.confidence-strip[data-lens] .conf-bar { opacity: 0.08; }
-.confidence-strip[data-lens] .conf-bar.is-lens-match { opacity: 1; }
-.confidence-strip[data-lens] .conf-bar.is-lens-match.is-dim { opacity: 0.38; }
-.confidence-strip[data-lens] .conf-bar.is-active { transition: opacity 160ms ease; }
 .conf-kept {
   display: flex;
   align-items: center;
@@ -2643,7 +2627,6 @@ button.teaching-tag:focus-visible { outline: 2px solid var(--hit); outline-offse
   .confidence-strip { justify-content: center; }
   .conf-row:not(.is-current) { display: none; }
   .conf-row.is-current { flex: 0 1 48px; min-height: 32px; }
-  .conf-bar { max-height: none; }
   .conf-track { min-height: 22px; }
   .pr-top { flex-wrap: nowrap; }
   .pr-caption { order: initial; flex: 1 1 auto; padding-top: 0; font-size: 8.5px; line-height: 1.35; white-space: normal; }

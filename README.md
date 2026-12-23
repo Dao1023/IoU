@@ -216,7 +216,7 @@ AP 还依赖 IoU 阈值 τ。在真实切片上，把 τ 从 0.50 拉到 0.80，
 - **预测 3,233 = TP 864 + FP 301 + 未采纳命中 135 + 未采纳未命中 1,933**。
 - **GT 1,069 = TP 864 + FN 205 = TP 864 + 未采纳命中 135 + 未匹配 GT 70**。
 
-01 里的框一动、或 03 里的 τ 一变，就会改变「命中」的条形颜色和匹配结果；04 的 c 只决定哪些条被采纳（深色）。被 c 挡掉的命中预测不再算 TP，却仍是漏掉的 FN。悬停或聚焦 04 的 TP、FP、FN 数字，会点亮同一份当前类置信度条里对应的预测；05 的准星也同步落到这条 PR 曲线的当前工作点（默认 `P 864/1165=0.742 · R 864/1069=0.808`）。
+01 里的框一动、或 03 里的 τ 一变，就会改变「命中」的条形颜色和匹配结果；04 的 c 只决定哪些条被采纳（深色）。被 c 挡掉的命中预测不再算 TP，却仍是漏掉的 FN。7,915 根置信度条画在一张 Canvas 上，但仍是逐条可悬停的真实预测：悬停或聚焦 04 的 TP、FP、FN 数字，会点亮同一份当前类置信度条里对应的预测；05 的准星也同步落到这条 PR 曲线的当前工作点（默认 `P 864/1165=0.742 · R 864/1069=0.808`）。
 
 ![把预测框往右拖到 IoU 低于 τ：人的 TP 变少，FP / FN 变多，AP 与 mAP 跟着下降](assets/screenshot-causal.png)
 
@@ -250,10 +250,10 @@ python -m http.server 8000
 # 打开 http://localhost:8000
 ```
 
-改完指标逻辑，顺手跑一遍纯函数与真实数据契约测试（只需 Node）：
+改完指标逻辑，顺手跑一遍纯函数、真实数据契约和滑块热路径回归测试（只需 Node）：
 
 ```bash
-node --test tests/metrics.test.cjs tests/real_data.test.cjs
+node --test tests/metrics.test.cjs tests/real_data.test.cjs tests/performance.test.cjs
 ```
 
 ### 目录结构
@@ -283,7 +283,8 @@ IoU/
 │   └── README.md           数据来源、复现方式和计数权威值
 ├── tests/
 │   ├── metrics.test.cjs    指标引擎单元测试（含小样本匹配边界）
-│   └── real_data.test.cjs  冻结数据契约测试
+│   ├── real_data.test.cjs  冻结数据契约测试
+│   └── performance.test.cjs 置信度热路径与缓存一致性回归
 ├── LICENSE
 └── README.md
 ```

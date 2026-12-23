@@ -76,32 +76,36 @@
              precision = max precision at any recall >= r.
      ap    — area under that envelope, integrated only up to max recall. */
   function buildCurve(raw) {
-    var maxPrecision = 0;
-    raw.forEach(function (point) {
-      if (point.precision > maxPrecision) { maxPrecision = point.precision; }
-    });
+    var n = raw.length;
+    if (!n) { return [{ recall: 0, precision: 0 }]; }
+
+    /* Matching emits raw points in nondecreasing recall order (TP only ever
+       grows). A suffix maximum gives every unique recall its envelope value
+       in one backward pass instead of rescanning the list per point. */
+    var suffixMax = new Array(n);
+    var running = 0;
+    for (var i = n - 1; i >= 0; i -= 1) {
+      if (raw[i].precision > running) { running = raw[i].precision; }
+      suffixMax[i] = running;
+    }
+    var maxPrecision = suffixMax[0];
 
     var recalls = [];
-    raw.forEach(function (point) {
-      if (point.recall <= 0) { return; }
-      var seen = false;
-      for (var i = 0; i < recalls.length; i += 1) {
-        if (Math.abs(recalls[i] - point.recall) <= 1e-12) { seen = true; break; }
+    for (var j = 0; j < n; j += 1) {
+      var recall = raw[j].recall;
+      if (recall <= 0) { continue; }
+      if (!recalls.length || Math.abs(recalls[recalls.length - 1] - recall) > 1e-12) {
+        recalls.push(recall);
       }
-      if (!seen) { recalls.push(point.recall); }
-    });
-    recalls.sort(function (a, b) { return a - b; });
+    }
 
     var curve = [{ recall: 0, precision: maxPrecision }];
-    recalls.forEach(function (r) {
-      var envelope = 0;
-      raw.forEach(function (point) {
-        if (point.recall >= r - 1e-12 && point.precision > envelope) {
-          envelope = point.precision;
-        }
-      });
-      curve.push({ recall: r, precision: envelope });
-    });
+    var cursor = 0;
+    for (var k = 0; k < recalls.length; k += 1) {
+      var r = recalls[k];
+      while (cursor < n && raw[cursor].recall < r - 1e-12) { cursor += 1; }
+      curve.push({ recall: r, precision: cursor < n ? suffixMax[cursor] : 0 });
+    }
     return curve;
   }
 
@@ -261,15 +265,22 @@
       return list;
     }
 
-    function evaluate(options) {
-      var opts = options || {};
-      var tau = normalizeTau(opts.tau);
-      var conf = normalizeConf(opts.conf);
-      var pred = normalizePred(opts.pred);
+    var activeClassIndex = 0;
+    for (var aci = 0; aci < CLASSES.length; aci += 1) {
+      if (CLASSES[aci].key === ACTIVE.cls) { activeClassIndex = aci; break; }
+    }
+
+    /* Geometry + tau determine matching, hit flags, raw curves, AP and mAP.
+       Confidence only selects which of those frozen rows are adopted, i.e.
+       the working point. Keep the last base so a confidence drag evaluates
+       once and then derives the cheap part. */
+    var baseCacheKey = null;
+    var baseCache = null;
+
+    function buildBase(tau, pred) {
       var overlap = computeOverlap(GT_DEFAULT, pred);
       var activeCandidates = candidateListFor(pred, overlap);
-
-      var classes = CLASSES.map(function (cls) {
+      var entries = CLASSES.map(function (cls) {
         var gtCount = gtCounts[cls.key] || 0;
         var group = sortedByClass[cls.key] || [];
         var used = Object.create(null);
@@ -291,11 +302,10 @@
           var hit = best >= 0 && best + HIT_EPS >= tau;
           if (hit) { used[bestId] = true; }
           var displayIou = p.id === ACTIVE.id ? overlap.iou : (bestIouById[p.id] || 0);
-          var row = {
-            id: p.id, score: p.score, iou: displayIou, hit: hit,
-            adopted: p.score >= conf, cls: p.cls, active: p.id === ACTIVE.id
-          };
-          rows.push(row);
+          rows.push({
+            id: p.id, score: p.score, iou: displayIou, hit: hit, adopted: false,
+            cls: p.cls, active: p.id === ACTIVE.id
+          });
           if (hit) { tpAll += 1; } else { fpAll += 1; }
           raw.push({
             id: p.id, score: p.score, hit: hit, tp: tpAll, fp: fpAll,
@@ -305,50 +315,80 @@
         }
 
         var curve = buildCurve(raw);
-        var ap = areaUnderCurve(curve);
+        return {
+          key: cls.key, label: cls.label, en: cls.en, short: cls.short,
+          gtCount: gtCount, rows: rows, raw: raw, curve: curve,
+          ap: areaUnderCurve(curve)
+        };
+      });
+
+      var map = 0;
+      for (var mi = 0; mi < entries.length; mi += 1) { map += entries[mi].ap; }
+      map = entries.length ? map / entries.length : 0;
+      return { tau: tau, pred: pred, overlap: overlap, entries: entries, map: map };
+    }
+
+    function applyConf(base, conf) {
+      var classes = new Array(base.entries.length);
+      var activeClassResult = null;
+      for (var ci = 0; ci < base.entries.length; ci += 1) {
+        var entry = base.entries[ci];
+        var source = entry.rows;
+        var rows = new Array(source.length);
         var kept = 0;
         var tp = 0;
         var fp = 0;
-        rows.forEach(function (row) {
-          if (row.adopted) {
+        for (var i = 0; i < source.length; i += 1) {
+          var row = source[i];
+          var adopted = row.score >= conf;
+          if (adopted) {
             kept += 1;
             if (row.hit) { tp += 1; } else { fp += 1; }
           }
-        });
+          rows[i] = {
+            id: row.id, score: row.score, iou: row.iou, hit: row.hit, adopted: adopted,
+            cls: row.cls, active: row.active
+          };
+        }
+        var gtCount = entry.gtCount;
         var fn = gtCount - tp;
         var precision = kept > 0 ? tp / kept : 0;
         var recall = gtCount > 0 ? tp / gtCount : 0;
         var f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
-        var workingPoint = { recall: recall, precision: precision, f1: f1, tp: tp, fp: fp, fn: fn, kept: kept, conf: conf };
-
-        return {
-          key: cls.key, label: cls.label, en: cls.en, short: cls.short,
-          gtCount: gtCount, predictions: rows, raw: raw, curve: curve, ap: ap,
+        var classResult = {
+          key: entry.key, label: entry.label, en: entry.en, short: entry.short,
+          gtCount: gtCount, predictions: rows, raw: entry.raw, curve: entry.curve, ap: entry.ap,
           tp: tp, fp: fp, fn: fn, kept: kept,
-          precision: precision, recall: recall, f1: f1, workingPoint: workingPoint
+          precision: precision, recall: recall, f1: f1,
+          workingPoint: { recall: recall, precision: precision, f1: f1, tp: tp, fp: fp, fn: fn, kept: kept, conf: conf }
         };
-      });
-
-      var activeClassResult = null;
-      for (var i = 0; i < classes.length; i += 1) {
-        if (classes[i].key === ACTIVE.cls) { activeClassResult = classes[i]; break; }
+        classes[ci] = classResult;
+        if (ci === activeClassIndex) { activeClassResult = classResult; }
       }
-      var activeRow = null;
-      for (var j = 0; j < activeClassResult.predictions.length; j += 1) {
-        if (activeClassResult.predictions[j].id === ACTIVE.id) { activeRow = activeClassResult.predictions[j]; break; }
-      }
-      var map = 0;
-      classes.forEach(function (c) { map += c.ap; });
-      map = classes.length ? map / classes.length : 0;
 
+      var activeRow = activeClassResult.predictions.filter(function (p) { return p.id === ACTIVE.id; })[0];
       return {
-        overlap: overlap, tau: tau, conf: conf,
+        overlap: Object.assign({}, base.overlap), tau: base.tau, conf: conf,
         activeId: ACTIVE.id, activeClass: ACTIVE.cls,
-        active: { id: ACTIVE.id, score: ACTIVE.score, iou: overlap.iou, cls: ACTIVE.cls,
+        active: { id: ACTIVE.id, score: ACTIVE.score, iou: base.overlap.iou, cls: ACTIVE.cls,
           hit: activeRow.hit, adopted: activeRow.adopted },
         classes: classes, activeClassResult: activeClassResult,
-        map: map, gt: GT_DEFAULT, pred: pred
+        map: base.map, gt: GT_DEFAULT,
+        pred: { x: base.pred.x, y: base.pred.y, w: base.pred.w, h: base.pred.h }
       };
+    }
+
+    function evaluate(options) {
+      var opts = options || {};
+      var tau = normalizeTau(opts.tau);
+      var conf = normalizeConf(opts.conf);
+      var pred = normalizePred(opts.pred);
+      var key = tau + '|' + pred.x + '|' + pred.y + '|' + pred.w + '|' + pred.h;
+      if (key !== baseCacheKey) {
+        baseCache = buildBase(tau, pred);
+        baseCacheKey = key;
+      }
+      return applyConf(baseCache, conf);
     }
 
     return {

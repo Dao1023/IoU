@@ -36,11 +36,20 @@
   var predBox = $('predBox');
   var predResize = $('predResize');
   var drag = null;
-  var confBars = {};
+  var confRows = {};
+  var confResizeObserver = null;
+  var confColors = null;
+  var classKeptEls = {};
   var curvePaths = {};
+  var prPathCache = {};
+  var prAreaPathCache = null;
   var mapRows = {};
+  var mapRowCache = {};
+  var mapGeom = null;
   var lastVerdictRole = null;
   var pulseQueue = [];
+  var pulseAnimations = typeof WeakMap === 'function' ? new WeakMap() : null;
+  var pulseTintCache = {};
   var narrationTimer = null;
   var pendingNarration = null;
   var NARRATION_DELAY = 300;
@@ -62,18 +71,37 @@
     var el = $(id);
     if (!el) { return; }
     var changed = el.textContent !== value;
+    if (!changed) { return; }
     el.textContent = value;
-    if (changed && flash && pulseQueue.indexOf(el) === -1) { pulseQueue.push(el); }
+    if (flash && pulseQueue.indexOf(el) === -1) { pulseQueue.push(el); }
+  }
+  function pulseTint(stage) {
+    if (pulseTintCache[stage] === undefined) {
+      var panel = document.querySelector('[data-stage-panel="' + stage + '"]');
+      pulseTintCache[stage] = panel
+        ? getComputedStyle(panel).getPropertyValue('--pulse-tint').trim()
+        : '';
+    }
+    return pulseTintCache[stage] || 'rgba(47, 125, 109, 0.16)';
   }
   function flushPulses() {
     if (!pulseQueue.length) { return; }
     var batch = pulseQueue.slice();
     pulseQueue.length = 0;
-    batch.forEach(function (el) { el.classList.remove('value-flash'); });
-    /* One reflow for the whole batch, then let each panel's --pulse-delay
-       carry the highlight down the causal chain. */
-    void document.body.offsetWidth;
-    batch.forEach(function (el) { el.classList.add('value-flash'); });
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    batch.forEach(function (el) {
+      if (typeof el.animate !== 'function') { return; }
+      var panel = el.closest ? el.closest('[data-stage-panel]') : null;
+      var stage = panel ? Number(panel.getAttribute('data-stage-panel')) || 1 : 1;
+      var previous = pulseAnimations ? pulseAnimations.get(el) : null;
+      if (previous) { previous.cancel(); }
+      var animation = el.animate([
+        { backgroundColor: 'transparent', borderRadius: '3px' },
+        { backgroundColor: pulseTint(stage), borderRadius: '3px', offset: 0.28 },
+        { backgroundColor: 'transparent', borderRadius: '3px' }
+      ], { duration: 190, delay: (stage - 1) * 50, easing: 'ease-out' });
+      if (pulseAnimations) { pulseAnimations.set(el, animation); }
+    });
   }
   function dismissDragCallout() {
     if (!calloutEl || calloutDismissed) { return; }
@@ -249,15 +277,10 @@
     } else {
       strip.removeAttribute('data-lens');
     }
-    Object.keys(confBars).forEach(function (id) {
-      var bar = confBars[id];
-      var row = bar.closest('.conf-row');
-      bar.classList.toggle('is-lens-match',
-        !!lens && !!row && row.classList.contains('is-current') && bar.getAttribute('data-lens') === lens);
-    });
     Array.prototype.forEach.call(document.querySelectorAll('.count-card[data-lens]'), function (card) {
       card.classList.toggle('is-lens-on', card.getAttribute('data-lens') === lens);
     });
+    drawConfidence(lastResult);
   }
 
   function bindConfidenceLens() {
@@ -281,6 +304,134 @@
         if (lensState.focus === lens) { lensState.focus = null; }
         paintConfidenceLens();
       });
+    });
+  }
+
+  /* 04 contains thousands of tiny marks. Painting them as nodes made every
+     confidence step recalculate style and paint for 7,915 elements; one
+     canvas per class keeps the same marks while the gate drags at frame rate. */
+  function confidenceColors() {
+    if (confColors) { return confColors; }
+    var cs = window.getComputedStyle(document.documentElement);
+    confColors = {
+      hit: cs.getPropertyValue('--hit').trim() || '#3d7a57',
+      miss: cs.getPropertyValue('--pred').trim() || '#c4654e',
+      card: cs.getPropertyValue('--card').trim() || '#f7f1e7',
+      ink: cs.getPropertyValue('--ink').trim() || '#20201d'
+    };
+    return confColors;
+  }
+
+  function sizeConfidenceRow(row) {
+    var w = row.track.clientWidth;
+    var h = row.track.clientHeight;
+    if (!w || !h) { row.w = 0; return false; }
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var pw = Math.max(1, Math.round(w * dpr));
+    var ph = Math.max(1, Math.round(h * dpr));
+    var changed = row.canvas.width !== pw || row.canvas.height !== ph;
+    if (changed) {
+      row.canvas.width = pw;
+      row.canvas.height = ph;
+    }
+    row.w = w;
+    row.h = h;
+    row.dpr = dpr;
+    return changed;
+  }
+
+  function confidenceBarTitle(c, p) {
+    return (c.label || c.key) + ' #' + p.id + ' · 置信度 ' + p.score +
+      ' · IoU ' + fmt(p.iou, 3) + ' · ' +
+      (p.adopted ? (p.hit ? 'TP · 已采纳命中' : 'FP · 已采纳未命中')
+        : (p.hit ? '未采纳命中' : '未采纳未命中'));
+  }
+
+  function drawConfidence(res) {
+    if (!res) { return; }
+    var lens = lensState.hover || lensState.focus;
+    var colors = confidenceColors();
+    M.CLASSES.forEach(function (c) {
+      var row = confRows[c.key];
+      if (!row || !row.w || !row.h) { return; }
+      var ctx = row.canvas.getContext('2d');
+      var current = c.key === res.activeClass;
+      ctx.setTransform(row.dpr, 0, 0, row.dpr, 0, 0);
+      ctx.clearRect(0, 0, row.w, row.h);
+      row.preds.forEach(function (p) {
+        var alpha;
+        if (lens) {
+          var lensMatch = lens === 'tp' ? (p.adopted && p.hit)
+            : lens === 'fp' ? (p.adopted && !p.hit)
+              : (!p.adopted && p.hit);
+          alpha = !current ? 0.08 : (lensMatch ? (p.adopted ? 1 : 0.38) : 0.08);
+        } else if (p.active) {
+          alpha = 1;
+        } else if (!p.adopted) {
+          alpha = 0.19;
+        } else {
+          alpha = p.hit ? 0.8 : 0.65;
+        }
+        var barH = Math.min(row.h * (35 + clamp(p.score, 0, 100) * 0.55) / 100, 24);
+        var x = clamp(100 - p.score, 0, 100) / 100 * row.w;
+        var barW = p.active ? 4 : 3;
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.hit ? colors.hit : colors.miss;
+        ctx.fillRect(x - barW / 2, row.h - barH, barW, barH);
+        if (p.active) {
+          ctx.strokeStyle = colors.card;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x - barW / 2 - 1, row.h - barH - 1, barW + 2, barH + 2);
+          ctx.strokeStyle = colors.ink;
+          ctx.strokeRect(x - barW / 2 - 2, row.h - barH - 2, barW + 4, barH + 4);
+        }
+      });
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  function nearestConfidence(row, target) {
+    var lo = 0;
+    var hi = row.preds.length - 1;
+    var idx = 0;
+    while (lo <= hi) {
+      var mid = (lo + hi) >> 1;
+      if (row.preds[mid].score >= target) { idx = mid; lo = mid + 1; }
+      else { hi = mid - 1; }
+    }
+    var best = row.preds[idx];
+    var next = row.preds[idx + 1];
+    if (next && Math.abs(next.score - target) < Math.abs(best.score - target)) { best = next; }
+    return best;
+  }
+
+  function bindConfidenceCanvas(row, c) {
+    row.canvas.addEventListener('mousemove', function (evt) {
+      var rect = row.canvas.getBoundingClientRect();
+      if (!rect.width) { return; }
+      var target = clamp(100 - (evt.clientX - rect.left) / rect.width * 100, 0, 100);
+      var p = nearestConfidence(row, target);
+      var text = confidenceBarTitle(c, p);
+      if (row.canvas.title !== text) { row.canvas.title = text; }
+    });
+    row.canvas.addEventListener('mouseleave', function () {
+      row.canvas.removeAttribute('title');
+    });
+  }
+
+  function observeConfidenceRows() {
+    if (confResizeObserver || typeof ResizeObserver !== 'function') { return; }
+    confResizeObserver = new ResizeObserver(function () {
+      var changed = false;
+      M.CLASSES.forEach(function (c) {
+        var row = confRows[c.key];
+        if (row && sizeConfidenceRow(row)) { changed = true; }
+      });
+      if (changed) { drawConfidence(lastResult); }
+    });
+    M.CLASSES.forEach(function (c) {
+      var row = confRows[c.key];
+      if (row) { confResizeObserver.observe(row.track); }
     });
   }
 
@@ -310,36 +461,14 @@
     $('fpCard').setAttribute('aria-label', 'FP ' + a.fp + '，已采纳但未命中；悬停或聚焦可高亮置信度分布中的对应条');
     $('fnCard').setAttribute('aria-label', 'FN ' + a.fn + '，漏检；悬停或聚焦可高亮未采纳命中和未匹配 GT');
 
-    var all = [];
     res.classes.forEach(function (c) {
-      c.predictions.forEach(function (p) { all.push(p); });
-      var keptEl = document.querySelector('[data-kept-for="' + c.key + '"]');
+      var row = confRows[c.key];
+      if (row) { row.preds = c.predictions; }
+      var keptEl = classKeptEls[c.key];
       if (keptEl) { keptEl.textContent = String(c.kept); }
     });
-    all.sort(function (x, y) { return y.score - x.score || x.id - y.id; });
 
-    all.forEach(function (p) {
-      var bar = confBars[p.id];
-      if (!bar) { return; }
-      var x = clamp(100 - p.score, 0, 100);
-      bar.style.left = x.toFixed(2) + '%';
-      bar.style.height = (35 + (p.score / 100) * 55).toFixed(1) + '%';
-      bar.classList.toggle('is-miss', !p.hit);
-      bar.classList.toggle('is-dim', !p.adopted);
-      bar.classList.toggle('is-active', p.active);
-      var lens = p.adopted && p.hit ? 'tp' : p.adopted ? 'fp' : p.hit ? 'fn' : '';
-      if (lens) {
-        bar.setAttribute('data-lens', lens);
-      } else {
-        bar.removeAttribute('data-lens');
-      }
-      bar.title = (CLASS_LABEL[p.cls] || p.cls) + ' #' + p.id + ' · 置信度 ' + p.score +
-        ' · IoU ' + fmt(p.iou, 3) + ' · ' +
-        (p.adopted ? (p.hit ? 'TP · 已采纳命中' : 'FP · 已采纳未命中') : (p.hit ? '未采纳命中' : '未采纳未命中'));
-    });
-
-    var hits = 0;
-    a.predictions.forEach(function (p) { if (p.hit) { hits += 1; } });
+    var hits = a.raw.length ? a.raw[a.raw.length - 1].tp : 0;
     var unadoptedHits = hits - a.tp;
     var unadoptedMiss = a.predictions.length - a.kept - unadoptedHits;
     var unmatchedGt = a.gtCount - hits;
@@ -375,11 +504,9 @@
       line.classList.toggle('is-right', lx > 82);
       line.classList.toggle('is-left', lx < 18);
     }
-    var activeBar = null;
-    all.forEach(function (p) { if (p.active) { activeBar = p; } });
     var activeLabel = $('confActiveLabel');
-    if (activeLabel && activeBar) {
-      activeLabel.textContent = '活 #' + activeBar.id + ' · 分数固定 ' + scoreText(activeBar.score);
+    if (activeLabel && res.active) {
+      activeLabel.textContent = '活 #' + res.active.id + ' · 分数固定 ' + scoreText(res.active.score);
     }
     $('confidenceStrip').setAttribute('aria-label',
       '真实检测预测共 ' + M.PREDICTIONS.length + ' 条，按置信度从 100 到 0 排列；置信度门槛 c ' +
@@ -397,7 +524,8 @@
   function buildConfidenceStrip() {
     var strip = $('confidenceStrip');
     strip.innerHTML = '';
-    confBars = {};
+    confRows = {};
+    classKeptEls = {};
     M.CLASSES.forEach(function (c) {
       var preds = M.PREDICTIONS.filter(function (p) { return p.cls === c.key; })
         .sort(function (a, b) { return b.score - a.score || a.id - b.id; });
@@ -406,18 +534,18 @@
       row.setAttribute('data-class', c.key);
       row.innerHTML =
         '<span class="conf-cat"><b>' + c.label + '</b><small>' + c.en + '</small></span>' +
-        '<div class="conf-track" data-conf-track></div>' +
+        '<div class="conf-track"><canvas class="conf-canvas" aria-hidden="true"></canvas></div>' +
         '<span class="conf-kept"><b data-kept-for="' + c.key + '">0</b><span>/' + preds.length + '</span><small>采纳</small></span>';
       var track = row.querySelector('.conf-track');
-      preds.forEach(function (p) {
-        var bar = document.createElement('span');
-        bar.className = 'conf-bar';
-        bar.setAttribute('data-pred', String(p.id));
-        track.appendChild(bar);
-        confBars[p.id] = bar;
-      });
+      var canvas = row.querySelector('.conf-canvas');
+      classKeptEls[c.key] = row.querySelector('[data-kept-for]');
       strip.appendChild(row);
+      var model = { row: row, track: track, canvas: canvas, preds: preds, w: 0, h: 0, dpr: 1 };
+      confRows[c.key] = model;
+      sizeConfidenceRow(model);
+      bindConfidenceCanvas(model, c);
     });
+    observeConfidenceRows();
   }
 
   /* ------------------------------------------------------------ PR / AP */
@@ -456,6 +584,7 @@
   function syncPR(res) {
     var active = res.activeClassResult;
     var currentPath = null;
+    var curveGroup = $('curveGroup');
 
     res.classes.forEach(function (c) {
       var path = curvePaths[c.key];
@@ -465,16 +594,42 @@
         $('curveGroup').appendChild(path);
         curvePaths[c.key] = path;
       }
-      path.setAttribute('d', curvePath(c.curve, false));
-      path.setAttribute('class', c.key === res.activeClass ? 'is-current' : 'is-muted');
+      var d = curvePath(c.curve, false);
+      if (prPathCache[c.key] !== d) {
+        path.setAttribute('d', d);
+        prPathCache[c.key] = d;
+      }
+      var pathClass = c.key === res.activeClass ? 'is-current' : 'is-muted';
+      if (path.getAttribute('class') !== pathClass) { path.setAttribute('class', pathClass); }
       if (prLegendItems[c.key]) {
-        prLegendItems[c.key].classList.toggle('is-current', c.key === res.activeClass);
+        var legendOn = c.key === res.activeClass;
+        if (prLegendItems[c.key].classList.contains('is-current') !== legendOn) {
+          prLegendItems[c.key].classList.toggle('is-current', legendOn);
+        }
       }
       if (c.key === res.activeClass) { currentPath = path; }
     });
-    if (currentPath) { $('curveGroup').appendChild(currentPath); }
-    $('apArea').setAttribute('d', curvePath(active.curve, true));
+    if (currentPath && currentPath !== curveGroup.lastElementChild) {
+      curveGroup.appendChild(currentPath);
+    }
+    var areaD = curvePath(active.curve, true);
+    if (prAreaPathCache !== areaD) {
+      $('apArea').setAttribute('d', areaD);
+      prAreaPathCache = areaD;
+    }
 
+    setText('apValue', fmt(active.ap, 3), true);
+    setText('apSubject', active.label + ' · ' + active.en, false);
+    setText('tabApLabel', active.label + ' AP', false);
+    setText('prCaption', 'VOC 全点插值 · 淡线为其余 7 类 · 积分至最大召回', false);
+    $('tabAp').textContent = fmt(active.ap, 3);
+    syncPRWorkpoint(res);
+  }
+
+  /* The crosshair and working-point copy are the only PR visuals that move
+     with confidence. AP, the curves and the filled area stay untouched. */
+  function syncPRWorkpoint(res) {
+    var active = res.activeClassResult;
     var wp = active.workingPoint;
     var px = wp.recall * 100;
     var py = 62 - wp.precision * 62;
@@ -492,10 +647,6 @@
       : (wp.recall > 0.65 ? 'right' : 'left'));
     $('crosshairLabel').textContent = 'P ' + fmt(wp.precision, 3) + ' · R ' + fmt(wp.recall, 3) + ' · c ' + res.conf;
 
-    setText('apValue', fmt(active.ap, 3), true);
-    setText('apSubject', active.label + ' · ' + active.en, false);
-    setText('tabApLabel', active.label + ' AP', false);
-    setText('prCaption', 'VOC 全点插值 · 淡线为其余 7 类 · 积分至最大召回', false);
     $('prWorkpoint').textContent = active.kept > 0
       ? '准星 ← 04 ' + active.label + '类采纳集：TP ' + active.tp + ' + FP ' + active.fp + ' = ' + active.kept +
         ' 条 → P ' + active.tp + '/' + active.kept + '=' + fmt(wp.precision, 3) +
@@ -505,7 +656,6 @@
       '真实数据 PR 曲线；当前' + active.label + '类 AP ' + fmt(active.ap, 3) + '，工作点 Precision ' +
       fmt(wp.precision, 3) + '、Recall ' + fmt(wp.recall, 3) +
       '，来自 04 ' + active.label + '类采纳集，置信度门槛 c=' + res.conf);
-    $('tabAp').textContent = fmt(active.ap, 3);
   }
 
   /* --------------------------------------------------------------- mAP */
@@ -513,6 +663,8 @@
   function buildMapBars() {
     var wrap = $('mapBars');
     wrap.innerHTML = '';
+    mapRows = {};
+    mapRowCache = {};
     M.CLASSES.forEach(function (c) {
       var row = document.createElement('div');
       row.className = 'map-row';
@@ -524,6 +676,10 @@
         '<span class="map-val">0.000</span>';
       wrap.appendChild(row);
       mapRows[c.key] = row;
+      mapRowCache[c.key] = {
+        width: null, value: null,
+        fill: row.querySelector('.map-bar-fill'), valueEl: row.querySelector('.map-val')
+      };
     });
     var line = document.createElement('span');
     line.className = 'map-average-line';
@@ -534,9 +690,18 @@
   function syncMap(res) {
     res.classes.forEach(function (c) {
       var row = mapRows[c.key];
-      if (!row) { return; }
-      row.querySelector('.map-bar-fill').style.width = (c.ap * 100).toFixed(2) + '%';
-      row.querySelector('.map-val').textContent = fmt(c.ap, 3);
+      var cache = mapRowCache[c.key];
+      if (!row || !cache) { return; }
+      var width = (c.ap * 100).toFixed(2) + '%';
+      if (cache.width !== width) {
+        cache.fill.style.width = width;
+        cache.width = width;
+      }
+      var valueText = fmt(c.ap, 3);
+      if (cache.value !== valueText) {
+        cache.valueEl.textContent = valueText;
+        cache.value = valueText;
+      }
       row.classList.toggle('is-current', c.key === res.activeClass);
     });
     setText('mapValue', fmt(res.map, 3), true);
@@ -553,18 +718,21 @@
       (res.active.hit ? '：活预测判为 TP；' + res.classes.length + ' 类 AP 取算术平均。' : '：活预测判为 FP；mAP 随 ' + res.classes.length + ' 类 AP 实时重算。');
     $('tabMap').textContent = fmt(res.map, 3);
     $('tabIou').textContent = fmt(res.overlap.iou, 4);
-    positionMapAverage();
+    positionMapAverage(false);
   }
 
-  function positionMapAverage() {
+  function positionMapAverage(forceMeasure) {
     var line = $('mapAverageLine');
     var track = document.querySelector('#mapBars .map-track');
     if (!line || !track || !lastResult) { return; }
-    var trackRect = track.getBoundingClientRect();
-    var wrapRect = $('mapBars').getBoundingClientRect();
-    if (!trackRect.width) { line.style.display = 'none'; return; }
+    if (forceMeasure || !mapGeom) {
+      var trackRect = track.getBoundingClientRect();
+      var wrapRect = $('mapBars').getBoundingClientRect();
+      mapGeom = { offset: trackRect.left - wrapRect.left, width: trackRect.width };
+    }
+    if (!mapGeom.width) { line.style.display = 'none'; return; }
     line.style.display = 'block';
-    line.style.left = (trackRect.left - wrapRect.left + trackRect.width * lastResult.map).toFixed(1) + 'px';
+    line.style.left = (mapGeom.offset + mapGeom.width * lastResult.map).toFixed(1) + 'px';
   }
 
   /* --------------------------------------------------------- top status */
@@ -656,13 +824,20 @@
     var res = M.evaluate({ pred: state.pred, tau: state.tau, conf: state.conf });
     lastResult = res;
 
-    syncCanvas(res);
-    syncLedger(res);
-    syncVerdict(res);
-    syncScore(res);
-    syncPR(res);
-    syncMap(res);
-    syncStatus(res);
+    /* Confidence changes adoption only. Geometry, matching, PR curves and
+       AP are all invariant here, so leave those panels alone. */
+    if (cause === 'conf') {
+      syncScore(res);
+      syncPRWorkpoint(res);
+    } else {
+      syncCanvas(res);
+      syncLedger(res);
+      syncVerdict(res);
+      syncScore(res);
+      syncPR(res);
+      syncMap(res);
+      syncStatus(res);
+    }
 
     $('tauRange').value = String(state.tau);
     $('confRange').value = String(state.conf);
@@ -1040,7 +1215,7 @@
       btn.setAttribute('aria-selected', on ? 'true' : 'false');
       btn.tabIndex = on ? 0 : -1;
     });
-    requestAnimationFrame(positionMapAverage);
+    requestAnimationFrame(function () { positionMapAverage(true); });
   }
 
   stageButtons.forEach(function (btn) {
@@ -1066,7 +1241,7 @@
   }
 
   window.addEventListener('resize', function () {
-    requestAnimationFrame(positionMapAverage);
+    requestAnimationFrame(function () { positionMapAverage(true); });
   });
 
   /* Input modality: programmatic focus after a pointer drag should not
@@ -1084,10 +1259,19 @@
     buildConfidenceStrip();
     buildPRLegend();
     buildMapBars();
+    if (typeof ResizeObserver === 'function') {
+      var mapObserver = new ResizeObserver(function () {
+        mapGeom = null;
+        positionMapAverage(false);
+      });
+      mapObserver.observe($('mapBars'));
+      var mapTrack = document.querySelector('#mapBars .map-track');
+      if (mapTrack) { mapObserver.observe(mapTrack); }
+    }
     bindConfidenceLens();
     setStage(1);
     render('init', { silent: true });
-    positionMapAverage();
+    positionMapAverage(true);
   }
 
   if (document.readyState === 'loading') {
