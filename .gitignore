@@ -1,1 +1,7 @@
 .superpowers/
+
+# Real-data build inputs stay local; regenerate with research/coco/build_real_slice.py
+research/coco/annotations/
+research/coco/images/
+research/coco/predictions_raw.json
+__pycache__/

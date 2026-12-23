@@ -1,0 +1,3652 @@
+{
+  "dataset": {
+    "name": "COCO val2017 (fixed slice)",
+    "title": "COCO val2017 · 真实检测切片",
+    "sourceUrl": "https://cocodataset.org/#download",
+    "annotationUrl": "http://images.cocodataset.org/annotations/annotations_trainval2017.zip",
+    "annotationFile": "instances_val2017.json",
+    "annotationSha256": "e8c7f7908f1d7278341fae127d0da654f102f11bd7b21d8aeefa635b8c810b6f",
+    "fullImages": 5000,
+    "fullAnnotations": 36781,
+    "fullClasses": 80,
+    "imageCount": 500,
+    "gtCount": 1908,
+    "predictionCount": 7915,
+    "classCount": 8,
+    "model": "Faster R-CNN ResNet-50 FPN v2 (torchvision)",
+    "weights": "FasterRCNN_ResNet50_FPN_V2_Weights.DEFAULT",
+    "weightsSha256": "dd69338a24b8d7381807e247652bdc356325bcbaf1cd3e092e00e0a1a58706bf",
+    "sliceRule": "COCO val2017 · image_id 升序前 500 张 · 8 个常见类别",
+    "generatedAt": "2026-12-23",
+    "license": "CC BY 4.0 (COCO annotations); images © their Flickr authors, see flickrUrl"
+  },
+  "slice": {
+    "rule": "COCO val2017 images sorted by image_id ascending, first 500",
+    "imageIds": {
+      "first": 139,
+      "last": 56545
+    },
+    "imageCount": 500,
+    "classes": [
+      {
+        "key": "person",
+        "en": "person",
+        "cocoCategoryId": 1
+      },
+      {
+        "key": "car",
+        "en": "car",
+        "cocoCategoryId": 3
+      },
+      {
+        "key": "chair",
+        "en": "chair",
+        "cocoCategoryId": 62
+      },
+      {
+        "key": "bottle",
+        "en": "bottle",
+        "cocoCategoryId": 44
+      },
+      {
+        "key": "book",
+        "en": "book",
+        "cocoCategoryId": 84
+      },
+      {
+        "key": "cup",
+        "en": "cup",
+        "cocoCategoryId": 47
+      },
+      {
+        "key": "dining_table",
+        "en": "dining table",
+        "cocoCategoryId": 67
+      },
+      {
+        "key": "bowl",
+        "en": "bowl",
+        "cocoCategoryId": 51
+      }
+    ],
+    "gtRule": "iscrowd == 0 only; bbox kept as original [x,y,w,h] pixels"
+  },
+  "counts": {
+    "fullImages": 5000,
+    "fullAnnotations": 36781,
+    "fullClasses": 80,
+    "sliceImages": 500,
+    "sliceGt": 1908,
+    "slicePredictions": 7915,
+    "gtByClass": {
+      "person": 1069,
+      "car": 167,
+      "chair": 197,
+      "bottle": 116,
+      "book": 109,
+      "cup": 108,
+      "dining_table": 82,
+      "bowl": 60
+    },
+    "predByClass": {
+      "person": 3233,
+      "car": 731,
+      "chair": 1142,
+      "bottle": 579,
+      "book": 805,
+      "cup": 430,
+      "dining_table": 606,
+      "bowl": 389
+    },
+    "crowdAnnotationsSkipped": 30
+  },
+  "sources": {
+    "annotationUrl": "http://images.cocodataset.org/annotations/annotations_trainval2017.zip",
+    "annotationSha256": "e8c7f7908f1d7278341fae127d0da654f102f11bd7b21d8aeefa635b8c810b6f",
+    "imageUrlTemplate": "http://images.cocodataset.org/val2017/{file_name}",
+    "downloadedAt": "2026-12-23",
+    "datasetPage": "https://cocodataset.org/#download"
+  },
+  "images": {
+    "count": 500,
+    "totalBytes": 80882315,
+    "directory": "research/coco/images/ (gitignored; regenerate with --stage download)",
+    "files": [
+      {
+        "id": 139,
+        "fileName": "000000000139.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 161811
+      },
+      {
+        "id": 285,
+        "fileName": "000000000285.jpg",
+        "width": 586,
+        "height": 640,
+        "bytes": 335861
+      },
+      {
+        "id": 632,
+        "fileName": "000000000632.jpg",
+        "width": 640,
+        "height": 483,
+        "bytes": 155667
+      },
+      {
+        "id": 724,
+        "fileName": "000000000724.jpg",
+        "width": 375,
+        "height": 500,
+        "bytes": 130107
+      },
+      {
+        "id": 776,
+        "fileName": "000000000776.jpg",
+        "width": 428,
+        "height": 640,
+        "bytes": 176410
+      },
+      {
+        "id": 785,
+        "fileName": "000000000785.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 133674
+      },
+      {
+        "id": 802,
+        "fileName": "000000000802.jpg",
+        "width": 424,
+        "height": 640,
+        "bytes": 62406
+      },
+      {
+        "id": 872,
+        "fileName": "000000000872.jpg",
+        "width": 621,
+        "height": 640,
+        "bytes": 317669
+      },
+      {
+        "id": 885,
+        "fileName": "000000000885.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 111441
+      },
+      {
+        "id": 1000,
+        "fileName": "000000001000.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 321136
+      },
+      {
+        "id": 1268,
+        "fileName": "000000001268.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 180751
+      },
+      {
+        "id": 1296,
+        "fileName": "000000001296.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 204829
+      },
+      {
+        "id": 1353,
+        "fileName": "000000001353.jpg",
+        "width": 375,
+        "height": 500,
+        "bytes": 83033
+      },
+      {
+        "id": 1425,
+        "fileName": "000000001425.jpg",
+        "width": 640,
+        "height": 512,
+        "bytes": 111309
+      },
+      {
+        "id": 1490,
+        "fileName": "000000001490.jpg",
+        "width": 640,
+        "height": 315,
+        "bytes": 101098
+      },
+      {
+        "id": 1503,
+        "fileName": "000000001503.jpg",
+        "width": 320,
+        "height": 240,
+        "bytes": 15259
+      },
+      {
+        "id": 1532,
+        "fileName": "000000001532.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 174022
+      },
+      {
+        "id": 1584,
+        "fileName": "000000001584.jpg",
+        "width": 612,
+        "height": 612,
+        "bytes": 138202
+      },
+      {
+        "id": 1675,
+        "fileName": "000000001675.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 97643
+      },
+      {
+        "id": 1761,
+        "fileName": "000000001761.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 115835
+      },
+      {
+        "id": 1818,
+        "fileName": "000000001818.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 203119
+      },
+      {
+        "id": 1993,
+        "fileName": "000000001993.jpg",
+        "width": 640,
+        "height": 419,
+        "bytes": 110450
+      },
+      {
+        "id": 2006,
+        "fileName": "000000002006.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 202589
+      },
+      {
+        "id": 2149,
+        "fileName": "000000002149.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 52707
+      },
+      {
+        "id": 2153,
+        "fileName": "000000002153.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 136034
+      },
+      {
+        "id": 2157,
+        "fileName": "000000002157.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 124713
+      },
+      {
+        "id": 2261,
+        "fileName": "000000002261.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 197814
+      },
+      {
+        "id": 2299,
+        "fileName": "000000002299.jpg",
+        "width": 500,
+        "height": 302,
+        "bytes": 103567
+      },
+      {
+        "id": 2431,
+        "fileName": "000000002431.jpg",
+        "width": 457,
+        "height": 640,
+        "bytes": 141124
+      },
+      {
+        "id": 2473,
+        "fileName": "000000002473.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 95783
+      },
+      {
+        "id": 2532,
+        "fileName": "000000002532.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 210376
+      },
+      {
+        "id": 2587,
+        "fileName": "000000002587.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 113812
+      },
+      {
+        "id": 2592,
+        "fileName": "000000002592.jpg",
+        "width": 640,
+        "height": 366,
+        "bytes": 103017
+      },
+      {
+        "id": 2685,
+        "fileName": "000000002685.jpg",
+        "width": 640,
+        "height": 555,
+        "bytes": 272650
+      },
+      {
+        "id": 2923,
+        "fileName": "000000002923.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 99783
+      },
+      {
+        "id": 3156,
+        "fileName": "000000003156.jpg",
+        "width": 443,
+        "height": 640,
+        "bytes": 127189
+      },
+      {
+        "id": 3255,
+        "fileName": "000000003255.jpg",
+        "width": 640,
+        "height": 363,
+        "bytes": 159111
+      },
+      {
+        "id": 3501,
+        "fileName": "000000003501.jpg",
+        "width": 612,
+        "height": 612,
+        "bytes": 150713
+      },
+      {
+        "id": 3553,
+        "fileName": "000000003553.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 148040
+      },
+      {
+        "id": 3661,
+        "fileName": "000000003661.jpg",
+        "width": 640,
+        "height": 384,
+        "bytes": 102617
+      },
+      {
+        "id": 3845,
+        "fileName": "000000003845.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 163593
+      },
+      {
+        "id": 3934,
+        "fileName": "000000003934.jpg",
+        "width": 375,
+        "height": 500,
+        "bytes": 138201
+      },
+      {
+        "id": 4134,
+        "fileName": "000000004134.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 160116
+      },
+      {
+        "id": 4395,
+        "fileName": "000000004395.jpg",
+        "width": 425,
+        "height": 640,
+        "bytes": 77239
+      },
+      {
+        "id": 4495,
+        "fileName": "000000004495.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 106634
+      },
+      {
+        "id": 4765,
+        "fileName": "000000004765.jpg",
+        "width": 612,
+        "height": 612,
+        "bytes": 139681
+      },
+      {
+        "id": 4795,
+        "fileName": "000000004795.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 165837
+      },
+      {
+        "id": 5001,
+        "fileName": "000000005001.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 211700
+      },
+      {
+        "id": 5037,
+        "fileName": "000000005037.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 182150
+      },
+      {
+        "id": 5060,
+        "fileName": "000000005060.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 157329
+      },
+      {
+        "id": 5193,
+        "fileName": "000000005193.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 102722
+      },
+      {
+        "id": 5477,
+        "fileName": "000000005477.jpg",
+        "width": 640,
+        "height": 349,
+        "bytes": 154975
+      },
+      {
+        "id": 5503,
+        "fileName": "000000005503.jpg",
+        "width": 333,
+        "height": 500,
+        "bytes": 58617
+      },
+      {
+        "id": 5529,
+        "fileName": "000000005529.jpg",
+        "width": 444,
+        "height": 640,
+        "bytes": 224797
+      },
+      {
+        "id": 5586,
+        "fileName": "000000005586.jpg",
+        "width": 320,
+        "height": 240,
+        "bytes": 36367
+      },
+      {
+        "id": 5600,
+        "fileName": "000000005600.jpg",
+        "width": 640,
+        "height": 361,
+        "bytes": 134559
+      },
+      {
+        "id": 5992,
+        "fileName": "000000005992.jpg",
+        "width": 640,
+        "height": 428,
+        "bytes": 180732
+      },
+      {
+        "id": 6012,
+        "fileName": "000000006012.jpg",
+        "width": 640,
+        "height": 531,
+        "bytes": 166135
+      },
+      {
+        "id": 6040,
+        "fileName": "000000006040.jpg",
+        "width": 640,
+        "height": 351,
+        "bytes": 161100
+      },
+      {
+        "id": 6213,
+        "fileName": "000000006213.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 125937
+      },
+      {
+        "id": 6460,
+        "fileName": "000000006460.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 119914
+      },
+      {
+        "id": 6471,
+        "fileName": "000000006471.jpg",
+        "width": 500,
+        "height": 333,
+        "bytes": 96115
+      },
+      {
+        "id": 6614,
+        "fileName": "000000006614.jpg",
+        "width": 500,
+        "height": 396,
+        "bytes": 86815
+      },
+      {
+        "id": 6723,
+        "fileName": "000000006723.jpg",
+        "width": 640,
+        "height": 361,
+        "bytes": 200461
+      },
+      {
+        "id": 6763,
+        "fileName": "000000006763.jpg",
+        "width": 375,
+        "height": 500,
+        "bytes": 111031
+      },
+      {
+        "id": 6771,
+        "fileName": "000000006771.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 138318
+      },
+      {
+        "id": 6818,
+        "fileName": "000000006818.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 77539
+      },
+      {
+        "id": 6894,
+        "fileName": "000000006894.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 119456
+      },
+      {
+        "id": 6954,
+        "fileName": "000000006954.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 266595
+      },
+      {
+        "id": 7088,
+        "fileName": "000000007088.jpg",
+        "width": 478,
+        "height": 640,
+        "bytes": 263011
+      },
+      {
+        "id": 7108,
+        "fileName": "000000007108.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 161781
+      },
+      {
+        "id": 7278,
+        "fileName": "000000007278.jpg",
+        "width": 640,
+        "height": 482,
+        "bytes": 291912
+      },
+      {
+        "id": 7281,
+        "fileName": "000000007281.jpg",
+        "width": 640,
+        "height": 361,
+        "bytes": 137409
+      },
+      {
+        "id": 7386,
+        "fileName": "000000007386.jpg",
+        "width": 600,
+        "height": 400,
+        "bytes": 211976
+      },
+      {
+        "id": 7511,
+        "fileName": "000000007511.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 135698
+      },
+      {
+        "id": 7574,
+        "fileName": "000000007574.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 163988
+      },
+      {
+        "id": 7784,
+        "fileName": "000000007784.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 65621
+      },
+      {
+        "id": 7795,
+        "fileName": "000000007795.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 153601
+      },
+      {
+        "id": 7816,
+        "fileName": "000000007816.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 171711
+      },
+      {
+        "id": 7818,
+        "fileName": "000000007818.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 108736
+      },
+      {
+        "id": 7888,
+        "fileName": "000000007888.jpg",
+        "width": 638,
+        "height": 640,
+        "bytes": 132380
+      },
+      {
+        "id": 7977,
+        "fileName": "000000007977.jpg",
+        "width": 429,
+        "height": 640,
+        "bytes": 206738
+      },
+      {
+        "id": 7991,
+        "fileName": "000000007991.jpg",
+        "width": 640,
+        "height": 359,
+        "bytes": 194363
+      },
+      {
+        "id": 8021,
+        "fileName": "000000008021.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 180088
+      },
+      {
+        "id": 8211,
+        "fileName": "000000008211.jpg",
+        "width": 640,
+        "height": 459,
+        "bytes": 268366
+      },
+      {
+        "id": 8277,
+        "fileName": "000000008277.jpg",
+        "width": 612,
+        "height": 612,
+        "bytes": 206878
+      },
+      {
+        "id": 8532,
+        "fileName": "000000008532.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 109812
+      },
+      {
+        "id": 8629,
+        "fileName": "000000008629.jpg",
+        "width": 640,
+        "height": 640,
+        "bytes": 231097
+      },
+      {
+        "id": 8690,
+        "fileName": "000000008690.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 246519
+      },
+      {
+        "id": 8762,
+        "fileName": "000000008762.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 48914
+      },
+      {
+        "id": 8844,
+        "fileName": "000000008844.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 111826
+      },
+      {
+        "id": 8899,
+        "fileName": "000000008899.jpg",
+        "width": 640,
+        "height": 539,
+        "bytes": 284674
+      },
+      {
+        "id": 9378,
+        "fileName": "000000009378.jpg",
+        "width": 600,
+        "height": 400,
+        "bytes": 117675
+      },
+      {
+        "id": 9400,
+        "fileName": "000000009400.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 104999
+      },
+      {
+        "id": 9448,
+        "fileName": "000000009448.jpg",
+        "width": 551,
+        "height": 640,
+        "bytes": 339450
+      },
+      {
+        "id": 9483,
+        "fileName": "000000009483.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 116766
+      },
+      {
+        "id": 9590,
+        "fileName": "000000009590.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 155925
+      },
+      {
+        "id": 9769,
+        "fileName": "000000009769.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 327350
+      },
+      {
+        "id": 9772,
+        "fileName": "000000009772.jpg",
+        "width": 550,
+        "height": 640,
+        "bytes": 245584
+      },
+      {
+        "id": 9891,
+        "fileName": "000000009891.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 131797
+      },
+      {
+        "id": 9914,
+        "fileName": "000000009914.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 162551
+      },
+      {
+        "id": 10092,
+        "fileName": "000000010092.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 150418
+      },
+      {
+        "id": 10363,
+        "fileName": "000000010363.jpg",
+        "width": 640,
+        "height": 361,
+        "bytes": 96128
+      },
+      {
+        "id": 10583,
+        "fileName": "000000010583.jpg",
+        "width": 612,
+        "height": 612,
+        "bytes": 223763
+      },
+      {
+        "id": 10707,
+        "fileName": "000000010707.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 121031
+      },
+      {
+        "id": 10764,
+        "fileName": "000000010764.jpg",
+        "width": 640,
+        "height": 424,
+        "bytes": 202945
+      },
+      {
+        "id": 10977,
+        "fileName": "000000010977.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 54901
+      },
+      {
+        "id": 10995,
+        "fileName": "000000010995.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 73294
+      },
+      {
+        "id": 11051,
+        "fileName": "000000011051.jpg",
+        "width": 640,
+        "height": 536,
+        "bytes": 80740
+      },
+      {
+        "id": 11122,
+        "fileName": "000000011122.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 239715
+      },
+      {
+        "id": 11149,
+        "fileName": "000000011149.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 176762
+      },
+      {
+        "id": 11197,
+        "fileName": "000000011197.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 177196
+      },
+      {
+        "id": 11511,
+        "fileName": "000000011511.jpg",
+        "width": 640,
+        "height": 464,
+        "bytes": 188164
+      },
+      {
+        "id": 11615,
+        "fileName": "000000011615.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 111010
+      },
+      {
+        "id": 11699,
+        "fileName": "000000011699.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 230382
+      },
+      {
+        "id": 11760,
+        "fileName": "000000011760.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 284804
+      },
+      {
+        "id": 11813,
+        "fileName": "000000011813.jpg",
+        "width": 333,
+        "height": 500,
+        "bytes": 74788
+      },
+      {
+        "id": 12062,
+        "fileName": "000000012062.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 227134
+      },
+      {
+        "id": 12120,
+        "fileName": "000000012120.jpg",
+        "width": 640,
+        "height": 428,
+        "bytes": 137855
+      },
+      {
+        "id": 12280,
+        "fileName": "000000012280.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 169019
+      },
+      {
+        "id": 12576,
+        "fileName": "000000012576.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 244760
+      },
+      {
+        "id": 12639,
+        "fileName": "000000012639.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 276515
+      },
+      {
+        "id": 12667,
+        "fileName": "000000012667.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 81731
+      },
+      {
+        "id": 12670,
+        "fileName": "000000012670.jpg",
+        "width": 640,
+        "height": 428,
+        "bytes": 187752
+      },
+      {
+        "id": 12748,
+        "fileName": "000000012748.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 192300
+      },
+      {
+        "id": 13004,
+        "fileName": "000000013004.jpg",
+        "width": 375,
+        "height": 500,
+        "bytes": 129165
+      },
+      {
+        "id": 13177,
+        "fileName": "000000013177.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 204364
+      },
+      {
+        "id": 13201,
+        "fileName": "000000013201.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 151219
+      },
+      {
+        "id": 13291,
+        "fileName": "000000013291.jpg",
+        "width": 500,
+        "height": 335,
+        "bytes": 124885
+      },
+      {
+        "id": 13348,
+        "fileName": "000000013348.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 164490
+      },
+      {
+        "id": 13546,
+        "fileName": "000000013546.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 130391
+      },
+      {
+        "id": 13597,
+        "fileName": "000000013597.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 86915
+      },
+      {
+        "id": 13659,
+        "fileName": "000000013659.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 215292
+      },
+      {
+        "id": 13729,
+        "fileName": "000000013729.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 115491
+      },
+      {
+        "id": 13774,
+        "fileName": "000000013774.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 173437
+      },
+      {
+        "id": 13923,
+        "fileName": "000000013923.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 184795
+      },
+      {
+        "id": 14007,
+        "fileName": "000000014007.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 115949
+      },
+      {
+        "id": 14038,
+        "fileName": "000000014038.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 178459
+      },
+      {
+        "id": 14226,
+        "fileName": "000000014226.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 105783
+      },
+      {
+        "id": 14380,
+        "fileName": "000000014380.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 203111
+      },
+      {
+        "id": 14439,
+        "fileName": "000000014439.jpg",
+        "width": 640,
+        "height": 404,
+        "bytes": 195229
+      },
+      {
+        "id": 14473,
+        "fileName": "000000014473.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 166405
+      },
+      {
+        "id": 14831,
+        "fileName": "000000014831.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 209469
+      },
+      {
+        "id": 14888,
+        "fileName": "000000014888.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 199176
+      },
+      {
+        "id": 15079,
+        "fileName": "000000015079.jpg",
+        "width": 640,
+        "height": 424,
+        "bytes": 106213
+      },
+      {
+        "id": 15254,
+        "fileName": "000000015254.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 120836
+      },
+      {
+        "id": 15272,
+        "fileName": "000000015272.jpg",
+        "width": 424,
+        "height": 640,
+        "bytes": 344568
+      },
+      {
+        "id": 15278,
+        "fileName": "000000015278.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 170921
+      },
+      {
+        "id": 15335,
+        "fileName": "000000015335.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 227501
+      },
+      {
+        "id": 15338,
+        "fileName": "000000015338.jpg",
+        "width": 640,
+        "height": 424,
+        "bytes": 213912
+      },
+      {
+        "id": 15440,
+        "fileName": "000000015440.jpg",
+        "width": 404,
+        "height": 640,
+        "bytes": 129400
+      },
+      {
+        "id": 15497,
+        "fileName": "000000015497.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 72623
+      },
+      {
+        "id": 15517,
+        "fileName": "000000015517.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 194615
+      },
+      {
+        "id": 15597,
+        "fileName": "000000015597.jpg",
+        "width": 433,
+        "height": 640,
+        "bytes": 147400
+      },
+      {
+        "id": 15660,
+        "fileName": "000000015660.jpg",
+        "width": 640,
+        "height": 348,
+        "bytes": 128180
+      },
+      {
+        "id": 15746,
+        "fileName": "000000015746.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 196039
+      },
+      {
+        "id": 15751,
+        "fileName": "000000015751.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 117087
+      },
+      {
+        "id": 15956,
+        "fileName": "000000015956.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 191329
+      },
+      {
+        "id": 16010,
+        "fileName": "000000016010.jpg",
+        "width": 640,
+        "height": 471,
+        "bytes": 168853
+      },
+      {
+        "id": 16228,
+        "fileName": "000000016228.jpg",
+        "width": 640,
+        "height": 440,
+        "bytes": 187603
+      },
+      {
+        "id": 16249,
+        "fileName": "000000016249.jpg",
+        "width": 500,
+        "height": 365,
+        "bytes": 116588
+      },
+      {
+        "id": 16439,
+        "fileName": "000000016439.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 101963
+      },
+      {
+        "id": 16451,
+        "fileName": "000000016451.jpg",
+        "width": 612,
+        "height": 612,
+        "bytes": 230063
+      },
+      {
+        "id": 16502,
+        "fileName": "000000016502.jpg",
+        "width": 375,
+        "height": 500,
+        "bytes": 89819
+      },
+      {
+        "id": 16598,
+        "fileName": "000000016598.jpg",
+        "width": 478,
+        "height": 640,
+        "bytes": 212677
+      },
+      {
+        "id": 16958,
+        "fileName": "000000016958.jpg",
+        "width": 640,
+        "height": 428,
+        "bytes": 155256
+      },
+      {
+        "id": 17029,
+        "fileName": "000000017029.jpg",
+        "width": 640,
+        "height": 640,
+        "bytes": 349935
+      },
+      {
+        "id": 17031,
+        "fileName": "000000017031.jpg",
+        "width": 500,
+        "height": 334,
+        "bytes": 113005
+      },
+      {
+        "id": 17115,
+        "fileName": "000000017115.jpg",
+        "width": 443,
+        "height": 640,
+        "bytes": 351522
+      },
+      {
+        "id": 17178,
+        "fileName": "000000017178.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 166597
+      },
+      {
+        "id": 17182,
+        "fileName": "000000017182.jpg",
+        "width": 640,
+        "height": 428,
+        "bytes": 105405
+      },
+      {
+        "id": 17207,
+        "fileName": "000000017207.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 134840
+      },
+      {
+        "id": 17379,
+        "fileName": "000000017379.jpg",
+        "width": 478,
+        "height": 640,
+        "bytes": 179753
+      },
+      {
+        "id": 17436,
+        "fileName": "000000017436.jpg",
+        "width": 481,
+        "height": 640,
+        "bytes": 129858
+      },
+      {
+        "id": 17627,
+        "fileName": "000000017627.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 186973
+      },
+      {
+        "id": 17714,
+        "fileName": "000000017714.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 169159
+      },
+      {
+        "id": 17899,
+        "fileName": "000000017899.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 284188
+      },
+      {
+        "id": 17905,
+        "fileName": "000000017905.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 185463
+      },
+      {
+        "id": 17959,
+        "fileName": "000000017959.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 121659
+      },
+      {
+        "id": 18150,
+        "fileName": "000000018150.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 205383
+      },
+      {
+        "id": 18193,
+        "fileName": "000000018193.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 102639
+      },
+      {
+        "id": 18380,
+        "fileName": "000000018380.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 279661
+      },
+      {
+        "id": 18491,
+        "fileName": "000000018491.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 109544
+      },
+      {
+        "id": 18519,
+        "fileName": "000000018519.jpg",
+        "width": 515,
+        "height": 640,
+        "bytes": 184659
+      },
+      {
+        "id": 18575,
+        "fileName": "000000018575.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 151689
+      },
+      {
+        "id": 18737,
+        "fileName": "000000018737.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 172938
+      },
+      {
+        "id": 18770,
+        "fileName": "000000018770.jpg",
+        "width": 640,
+        "height": 428,
+        "bytes": 87553
+      },
+      {
+        "id": 18833,
+        "fileName": "000000018833.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 85243
+      },
+      {
+        "id": 18837,
+        "fileName": "000000018837.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 224384
+      },
+      {
+        "id": 19042,
+        "fileName": "000000019042.jpg",
+        "width": 640,
+        "height": 371,
+        "bytes": 197906
+      },
+      {
+        "id": 19109,
+        "fileName": "000000019109.jpg",
+        "width": 640,
+        "height": 428,
+        "bytes": 265893
+      },
+      {
+        "id": 19221,
+        "fileName": "000000019221.jpg",
+        "width": 640,
+        "height": 478,
+        "bytes": 112695
+      },
+      {
+        "id": 19402,
+        "fileName": "000000019402.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 173626
+      },
+      {
+        "id": 19432,
+        "fileName": "000000019432.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 223434
+      },
+      {
+        "id": 19742,
+        "fileName": "000000019742.jpg",
+        "width": 500,
+        "height": 374,
+        "bytes": 91344
+      },
+      {
+        "id": 19786,
+        "fileName": "000000019786.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 79278
+      },
+      {
+        "id": 19924,
+        "fileName": "000000019924.jpg",
+        "width": 458,
+        "height": 500,
+        "bytes": 102366
+      },
+      {
+        "id": 20059,
+        "fileName": "000000020059.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 210318
+      },
+      {
+        "id": 20107,
+        "fileName": "000000020107.jpg",
+        "width": 333,
+        "height": 500,
+        "bytes": 106821
+      },
+      {
+        "id": 20247,
+        "fileName": "000000020247.jpg",
+        "width": 640,
+        "height": 457,
+        "bytes": 158661
+      },
+      {
+        "id": 20333,
+        "fileName": "000000020333.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 149099
+      },
+      {
+        "id": 20553,
+        "fileName": "000000020553.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 140118
+      },
+      {
+        "id": 20571,
+        "fileName": "000000020571.jpg",
+        "width": 539,
+        "height": 640,
+        "bytes": 242431
+      },
+      {
+        "id": 20992,
+        "fileName": "000000020992.jpg",
+        "width": 500,
+        "height": 333,
+        "bytes": 93317
+      },
+      {
+        "id": 21167,
+        "fileName": "000000021167.jpg",
+        "width": 426,
+        "height": 640,
+        "bytes": 49463
+      },
+      {
+        "id": 21465,
+        "fileName": "000000021465.jpg",
+        "width": 500,
+        "height": 281,
+        "bytes": 145518
+      },
+      {
+        "id": 21503,
+        "fileName": "000000021503.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 103764
+      },
+      {
+        "id": 21604,
+        "fileName": "000000021604.jpg",
+        "width": 512,
+        "height": 640,
+        "bytes": 100547
+      },
+      {
+        "id": 21839,
+        "fileName": "000000021839.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 219015
+      },
+      {
+        "id": 21879,
+        "fileName": "000000021879.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 221589
+      },
+      {
+        "id": 21903,
+        "fileName": "000000021903.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 227109
+      },
+      {
+        "id": 22192,
+        "fileName": "000000022192.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 85774
+      },
+      {
+        "id": 22371,
+        "fileName": "000000022371.jpg",
+        "width": 425,
+        "height": 282,
+        "bytes": 42831
+      },
+      {
+        "id": 22396,
+        "fileName": "000000022396.jpg",
+        "width": 640,
+        "height": 495,
+        "bytes": 126139
+      },
+      {
+        "id": 22479,
+        "fileName": "000000022479.jpg",
+        "width": 640,
+        "height": 605,
+        "bytes": 97567
+      },
+      {
+        "id": 22589,
+        "fileName": "000000022589.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 244843
+      },
+      {
+        "id": 22623,
+        "fileName": "000000022623.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 93299
+      },
+      {
+        "id": 22705,
+        "fileName": "000000022705.jpg",
+        "width": 482,
+        "height": 640,
+        "bytes": 102437
+      },
+      {
+        "id": 22755,
+        "fileName": "000000022755.jpg",
+        "width": 640,
+        "height": 479,
+        "bytes": 157237
+      },
+      {
+        "id": 22892,
+        "fileName": "000000022892.jpg",
+        "width": 500,
+        "height": 334,
+        "bytes": 117754
+      },
+      {
+        "id": 22935,
+        "fileName": "000000022935.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 143625
+      },
+      {
+        "id": 22969,
+        "fileName": "000000022969.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 167525
+      },
+      {
+        "id": 23023,
+        "fileName": "000000023023.jpg",
+        "width": 612,
+        "height": 612,
+        "bytes": 125535
+      },
+      {
+        "id": 23034,
+        "fileName": "000000023034.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 250952
+      },
+      {
+        "id": 23126,
+        "fileName": "000000023126.jpg",
+        "width": 640,
+        "height": 428,
+        "bytes": 89938
+      },
+      {
+        "id": 23230,
+        "fileName": "000000023230.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 374702
+      },
+      {
+        "id": 23272,
+        "fileName": "000000023272.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 151477
+      },
+      {
+        "id": 23359,
+        "fileName": "000000023359.jpg",
+        "width": 640,
+        "height": 428,
+        "bytes": 36714
+      },
+      {
+        "id": 23666,
+        "fileName": "000000023666.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 129858
+      },
+      {
+        "id": 23751,
+        "fileName": "000000023751.jpg",
+        "width": 430,
+        "height": 640,
+        "bytes": 142197
+      },
+      {
+        "id": 23781,
+        "fileName": "000000023781.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 153693
+      },
+      {
+        "id": 23899,
+        "fileName": "000000023899.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 103211
+      },
+      {
+        "id": 23937,
+        "fileName": "000000023937.jpg",
+        "width": 640,
+        "height": 428,
+        "bytes": 200197
+      },
+      {
+        "id": 24021,
+        "fileName": "000000024021.jpg",
+        "width": 640,
+        "height": 390,
+        "bytes": 143004
+      },
+      {
+        "id": 24027,
+        "fileName": "000000024027.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 80635
+      },
+      {
+        "id": 24144,
+        "fileName": "000000024144.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 340720
+      },
+      {
+        "id": 24243,
+        "fileName": "000000024243.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 266102
+      },
+      {
+        "id": 24567,
+        "fileName": "000000024567.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 243476
+      },
+      {
+        "id": 24610,
+        "fileName": "000000024610.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 98318
+      },
+      {
+        "id": 24919,
+        "fileName": "000000024919.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 177283
+      },
+      {
+        "id": 25057,
+        "fileName": "000000025057.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 181800
+      },
+      {
+        "id": 25096,
+        "fileName": "000000025096.jpg",
+        "width": 375,
+        "height": 500,
+        "bytes": 123934
+      },
+      {
+        "id": 25139,
+        "fileName": "000000025139.jpg",
+        "width": 500,
+        "height": 334,
+        "bytes": 131866
+      },
+      {
+        "id": 25181,
+        "fileName": "000000025181.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 144382
+      },
+      {
+        "id": 25228,
+        "fileName": "000000025228.jpg",
+        "width": 640,
+        "height": 436,
+        "bytes": 164492
+      },
+      {
+        "id": 25386,
+        "fileName": "000000025386.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 194156
+      },
+      {
+        "id": 25393,
+        "fileName": "000000025393.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 142045
+      },
+      {
+        "id": 25394,
+        "fileName": "000000025394.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 118322
+      },
+      {
+        "id": 25424,
+        "fileName": "000000025424.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 106398
+      },
+      {
+        "id": 25560,
+        "fileName": "000000025560.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 86329
+      },
+      {
+        "id": 25593,
+        "fileName": "000000025593.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 322743
+      },
+      {
+        "id": 25603,
+        "fileName": "000000025603.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 216824
+      },
+      {
+        "id": 25986,
+        "fileName": "000000025986.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 184128
+      },
+      {
+        "id": 26204,
+        "fileName": "000000026204.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 216103
+      },
+      {
+        "id": 26465,
+        "fileName": "000000026465.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 78595
+      },
+      {
+        "id": 26564,
+        "fileName": "000000026564.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 96812
+      },
+      {
+        "id": 26690,
+        "fileName": "000000026690.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 174305
+      },
+      {
+        "id": 26926,
+        "fileName": "000000026926.jpg",
+        "width": 423,
+        "height": 640,
+        "bytes": 126106
+      },
+      {
+        "id": 26941,
+        "fileName": "000000026941.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 208416
+      },
+      {
+        "id": 27186,
+        "fileName": "000000027186.jpg",
+        "width": 640,
+        "height": 428,
+        "bytes": 68538
+      },
+      {
+        "id": 27620,
+        "fileName": "000000027620.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 112390
+      },
+      {
+        "id": 27696,
+        "fileName": "000000027696.jpg",
+        "width": 640,
+        "height": 410,
+        "bytes": 173399
+      },
+      {
+        "id": 27768,
+        "fileName": "000000027768.jpg",
+        "width": 612,
+        "height": 612,
+        "bytes": 191259
+      },
+      {
+        "id": 27932,
+        "fileName": "000000027932.jpg",
+        "width": 288,
+        "height": 307,
+        "bytes": 75978
+      },
+      {
+        "id": 27972,
+        "fileName": "000000027972.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 200473
+      },
+      {
+        "id": 27982,
+        "fileName": "000000027982.jpg",
+        "width": 500,
+        "height": 334,
+        "bytes": 119554
+      },
+      {
+        "id": 28285,
+        "fileName": "000000028285.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 218676
+      },
+      {
+        "id": 28449,
+        "fileName": "000000028449.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 156043
+      },
+      {
+        "id": 28452,
+        "fileName": "000000028452.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 193638
+      },
+      {
+        "id": 28809,
+        "fileName": "000000028809.jpg",
+        "width": 498,
+        "height": 500,
+        "bytes": 142169
+      },
+      {
+        "id": 28993,
+        "fileName": "000000028993.jpg",
+        "width": 612,
+        "height": 612,
+        "bytes": 266552
+      },
+      {
+        "id": 29187,
+        "fileName": "000000029187.jpg",
+        "width": 640,
+        "height": 491,
+        "bytes": 271525
+      },
+      {
+        "id": 29393,
+        "fileName": "000000029393.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 167853
+      },
+      {
+        "id": 29397,
+        "fileName": "000000029397.jpg",
+        "width": 640,
+        "height": 449,
+        "bytes": 202420
+      },
+      {
+        "id": 29596,
+        "fileName": "000000029596.jpg",
+        "width": 640,
+        "height": 428,
+        "bytes": 177945
+      },
+      {
+        "id": 29640,
+        "fileName": "000000029640.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 201759
+      },
+      {
+        "id": 29675,
+        "fileName": "000000029675.jpg",
+        "width": 478,
+        "height": 640,
+        "bytes": 198588
+      },
+      {
+        "id": 29984,
+        "fileName": "000000029984.jpg",
+        "width": 640,
+        "height": 492,
+        "bytes": 183947
+      },
+      {
+        "id": 30213,
+        "fileName": "000000030213.jpg",
+        "width": 640,
+        "height": 449,
+        "bytes": 264615
+      },
+      {
+        "id": 30494,
+        "fileName": "000000030494.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 210843
+      },
+      {
+        "id": 30504,
+        "fileName": "000000030504.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 226756
+      },
+      {
+        "id": 30675,
+        "fileName": "000000030675.jpg",
+        "width": 640,
+        "height": 360,
+        "bytes": 213529
+      },
+      {
+        "id": 30785,
+        "fileName": "000000030785.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 214368
+      },
+      {
+        "id": 30828,
+        "fileName": "000000030828.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 181376
+      },
+      {
+        "id": 31050,
+        "fileName": "000000031050.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 213146
+      },
+      {
+        "id": 31093,
+        "fileName": "000000031093.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 147454
+      },
+      {
+        "id": 31118,
+        "fileName": "000000031118.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 213349
+      },
+      {
+        "id": 31217,
+        "fileName": "000000031217.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 187391
+      },
+      {
+        "id": 31248,
+        "fileName": "000000031248.jpg",
+        "width": 500,
+        "height": 333,
+        "bytes": 104753
+      },
+      {
+        "id": 31269,
+        "fileName": "000000031269.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 184494
+      },
+      {
+        "id": 31296,
+        "fileName": "000000031296.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 223524
+      },
+      {
+        "id": 31322,
+        "fileName": "000000031322.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 268068
+      },
+      {
+        "id": 31620,
+        "fileName": "000000031620.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 143567
+      },
+      {
+        "id": 31735,
+        "fileName": "000000031735.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 179749
+      },
+      {
+        "id": 31749,
+        "fileName": "000000031749.jpg",
+        "width": 640,
+        "height": 640,
+        "bytes": 303883
+      },
+      {
+        "id": 31817,
+        "fileName": "000000031817.jpg",
+        "width": 334,
+        "height": 640,
+        "bytes": 192245
+      },
+      {
+        "id": 32038,
+        "fileName": "000000032038.jpg",
+        "width": 333,
+        "height": 500,
+        "bytes": 90323
+      },
+      {
+        "id": 32081,
+        "fileName": "000000032081.jpg",
+        "width": 375,
+        "height": 500,
+        "bytes": 146227
+      },
+      {
+        "id": 32285,
+        "fileName": "000000032285.jpg",
+        "width": 640,
+        "height": 423,
+        "bytes": 93203
+      },
+      {
+        "id": 32334,
+        "fileName": "000000032334.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 180468
+      },
+      {
+        "id": 32570,
+        "fileName": "000000032570.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 205815
+      },
+      {
+        "id": 32610,
+        "fileName": "000000032610.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 149347
+      },
+      {
+        "id": 32735,
+        "fileName": "000000032735.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 111229
+      },
+      {
+        "id": 32811,
+        "fileName": "000000032811.jpg",
+        "width": 375,
+        "height": 500,
+        "bytes": 93059
+      },
+      {
+        "id": 32817,
+        "fileName": "000000032817.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 130214
+      },
+      {
+        "id": 32861,
+        "fileName": "000000032861.jpg",
+        "width": 426,
+        "height": 640,
+        "bytes": 179994
+      },
+      {
+        "id": 32887,
+        "fileName": "000000032887.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 190682
+      },
+      {
+        "id": 32901,
+        "fileName": "000000032901.jpg",
+        "width": 640,
+        "height": 546,
+        "bytes": 213774
+      },
+      {
+        "id": 32941,
+        "fileName": "000000032941.jpg",
+        "width": 458,
+        "height": 640,
+        "bytes": 209929
+      },
+      {
+        "id": 33005,
+        "fileName": "000000033005.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 158929
+      },
+      {
+        "id": 33104,
+        "fileName": "000000033104.jpg",
+        "width": 428,
+        "height": 500,
+        "bytes": 181612
+      },
+      {
+        "id": 33109,
+        "fileName": "000000033109.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 213586
+      },
+      {
+        "id": 33114,
+        "fileName": "000000033114.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 142946
+      },
+      {
+        "id": 33221,
+        "fileName": "000000033221.jpg",
+        "width": 500,
+        "height": 333,
+        "bytes": 98721
+      },
+      {
+        "id": 33368,
+        "fileName": "000000033368.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 70626
+      },
+      {
+        "id": 33638,
+        "fileName": "000000033638.jpg",
+        "width": 425,
+        "height": 640,
+        "bytes": 153775
+      },
+      {
+        "id": 33707,
+        "fileName": "000000033707.jpg",
+        "width": 612,
+        "height": 612,
+        "bytes": 218698
+      },
+      {
+        "id": 33759,
+        "fileName": "000000033759.jpg",
+        "width": 640,
+        "height": 457,
+        "bytes": 378591
+      },
+      {
+        "id": 33854,
+        "fileName": "000000033854.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 195975
+      },
+      {
+        "id": 34071,
+        "fileName": "000000034071.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 49209
+      },
+      {
+        "id": 34139,
+        "fileName": "000000034139.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 146723
+      },
+      {
+        "id": 34205,
+        "fileName": "000000034205.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 117868
+      },
+      {
+        "id": 34257,
+        "fileName": "000000034257.jpg",
+        "width": 500,
+        "height": 309,
+        "bytes": 159415
+      },
+      {
+        "id": 34417,
+        "fileName": "000000034417.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 131950
+      },
+      {
+        "id": 34452,
+        "fileName": "000000034452.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 217514
+      },
+      {
+        "id": 34760,
+        "fileName": "000000034760.jpg",
+        "width": 426,
+        "height": 640,
+        "bytes": 151438
+      },
+      {
+        "id": 34873,
+        "fileName": "000000034873.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 94292
+      },
+      {
+        "id": 35062,
+        "fileName": "000000035062.jpg",
+        "width": 425,
+        "height": 640,
+        "bytes": 127750
+      },
+      {
+        "id": 35197,
+        "fileName": "000000035197.jpg",
+        "width": 429,
+        "height": 640,
+        "bytes": 135974
+      },
+      {
+        "id": 35279,
+        "fileName": "000000035279.jpg",
+        "width": 640,
+        "height": 463,
+        "bytes": 237505
+      },
+      {
+        "id": 35326,
+        "fileName": "000000035326.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 125225
+      },
+      {
+        "id": 35682,
+        "fileName": "000000035682.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 180567
+      },
+      {
+        "id": 35770,
+        "fileName": "000000035770.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 99464
+      },
+      {
+        "id": 35963,
+        "fileName": "000000035963.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 312400
+      },
+      {
+        "id": 36494,
+        "fileName": "000000036494.jpg",
+        "width": 640,
+        "height": 434,
+        "bytes": 137642
+      },
+      {
+        "id": 36539,
+        "fileName": "000000036539.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 142954
+      },
+      {
+        "id": 36660,
+        "fileName": "000000036660.jpg",
+        "width": 500,
+        "height": 323,
+        "bytes": 134482
+      },
+      {
+        "id": 36678,
+        "fileName": "000000036678.jpg",
+        "width": 640,
+        "height": 361,
+        "bytes": 177680
+      },
+      {
+        "id": 36844,
+        "fileName": "000000036844.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 106936
+      },
+      {
+        "id": 36861,
+        "fileName": "000000036861.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 122807
+      },
+      {
+        "id": 36936,
+        "fileName": "000000036936.jpg",
+        "width": 640,
+        "height": 404,
+        "bytes": 130304
+      },
+      {
+        "id": 37670,
+        "fileName": "000000037670.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 117794
+      },
+      {
+        "id": 37689,
+        "fileName": "000000037689.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 164439
+      },
+      {
+        "id": 37740,
+        "fileName": "000000037740.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 110185
+      },
+      {
+        "id": 37751,
+        "fileName": "000000037751.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 225989
+      },
+      {
+        "id": 37777,
+        "fileName": "000000037777.jpg",
+        "width": 352,
+        "height": 230,
+        "bytes": 40833
+      },
+      {
+        "id": 37988,
+        "fileName": "000000037988.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 67967
+      },
+      {
+        "id": 38048,
+        "fileName": "000000038048.jpg",
+        "width": 299,
+        "height": 500,
+        "bytes": 48805
+      },
+      {
+        "id": 38070,
+        "fileName": "000000038070.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 78831
+      },
+      {
+        "id": 38118,
+        "fileName": "000000038118.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 111211
+      },
+      {
+        "id": 38210,
+        "fileName": "000000038210.jpg",
+        "width": 428,
+        "height": 640,
+        "bytes": 142422
+      },
+      {
+        "id": 38576,
+        "fileName": "000000038576.jpg",
+        "width": 438,
+        "height": 640,
+        "bytes": 109962
+      },
+      {
+        "id": 38678,
+        "fileName": "000000038678.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 184997
+      },
+      {
+        "id": 38825,
+        "fileName": "000000038825.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 245688
+      },
+      {
+        "id": 38829,
+        "fileName": "000000038829.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 213877
+      },
+      {
+        "id": 39405,
+        "fileName": "000000039405.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 118852
+      },
+      {
+        "id": 39477,
+        "fileName": "000000039477.jpg",
+        "width": 640,
+        "height": 421,
+        "bytes": 236286
+      },
+      {
+        "id": 39480,
+        "fileName": "000000039480.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 76928
+      },
+      {
+        "id": 39484,
+        "fileName": "000000039484.jpg",
+        "width": 640,
+        "height": 437,
+        "bytes": 121285
+      },
+      {
+        "id": 39551,
+        "fileName": "000000039551.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 153990
+      },
+      {
+        "id": 39670,
+        "fileName": "000000039670.jpg",
+        "width": 640,
+        "height": 640,
+        "bytes": 423483
+      },
+      {
+        "id": 39769,
+        "fileName": "000000039769.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 173131
+      },
+      {
+        "id": 39785,
+        "fileName": "000000039785.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 136076
+      },
+      {
+        "id": 39914,
+        "fileName": "000000039914.jpg",
+        "width": 487,
+        "height": 640,
+        "bytes": 159634
+      },
+      {
+        "id": 39951,
+        "fileName": "000000039951.jpg",
+        "width": 640,
+        "height": 445,
+        "bytes": 88447
+      },
+      {
+        "id": 39956,
+        "fileName": "000000039956.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 107543
+      },
+      {
+        "id": 40036,
+        "fileName": "000000040036.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 242618
+      },
+      {
+        "id": 40083,
+        "fileName": "000000040083.jpg",
+        "width": 500,
+        "height": 333,
+        "bytes": 104152
+      },
+      {
+        "id": 40471,
+        "fileName": "000000040471.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 194230
+      },
+      {
+        "id": 40757,
+        "fileName": "000000040757.jpg",
+        "width": 425,
+        "height": 640,
+        "bytes": 135765
+      },
+      {
+        "id": 41488,
+        "fileName": "000000041488.jpg",
+        "width": 640,
+        "height": 369,
+        "bytes": 77588
+      },
+      {
+        "id": 41633,
+        "fileName": "000000041633.jpg",
+        "width": 640,
+        "height": 429,
+        "bytes": 157306
+      },
+      {
+        "id": 41635,
+        "fileName": "000000041635.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 180426
+      },
+      {
+        "id": 41872,
+        "fileName": "000000041872.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 95660
+      },
+      {
+        "id": 41888,
+        "fileName": "000000041888.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 282914
+      },
+      {
+        "id": 41990,
+        "fileName": "000000041990.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 128624
+      },
+      {
+        "id": 42070,
+        "fileName": "000000042070.jpg",
+        "width": 640,
+        "height": 512,
+        "bytes": 207577
+      },
+      {
+        "id": 42102,
+        "fileName": "000000042102.jpg",
+        "width": 246,
+        "height": 640,
+        "bytes": 96181
+      },
+      {
+        "id": 42178,
+        "fileName": "000000042178.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 268445
+      },
+      {
+        "id": 42276,
+        "fileName": "000000042276.jpg",
+        "width": 375,
+        "height": 500,
+        "bytes": 131912
+      },
+      {
+        "id": 42296,
+        "fileName": "000000042296.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 205940
+      },
+      {
+        "id": 42528,
+        "fileName": "000000042528.jpg",
+        "width": 640,
+        "height": 495,
+        "bytes": 103927
+      },
+      {
+        "id": 42563,
+        "fileName": "000000042563.jpg",
+        "width": 624,
+        "height": 640,
+        "bytes": 203276
+      },
+      {
+        "id": 42628,
+        "fileName": "000000042628.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 169552
+      },
+      {
+        "id": 42888,
+        "fileName": "000000042888.jpg",
+        "width": 500,
+        "height": 374,
+        "bytes": 184086
+      },
+      {
+        "id": 42889,
+        "fileName": "000000042889.jpg",
+        "width": 375,
+        "height": 500,
+        "bytes": 106440
+      },
+      {
+        "id": 43314,
+        "fileName": "000000043314.jpg",
+        "width": 500,
+        "height": 376,
+        "bytes": 140124
+      },
+      {
+        "id": 43435,
+        "fileName": "000000043435.jpg",
+        "width": 638,
+        "height": 640,
+        "bytes": 248231
+      },
+      {
+        "id": 43581,
+        "fileName": "000000043581.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 93740
+      },
+      {
+        "id": 43737,
+        "fileName": "000000043737.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 116443
+      },
+      {
+        "id": 43816,
+        "fileName": "000000043816.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 135634
+      },
+      {
+        "id": 44068,
+        "fileName": "000000044068.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 97065
+      },
+      {
+        "id": 44195,
+        "fileName": "000000044195.jpg",
+        "width": 361,
+        "height": 500,
+        "bytes": 118866
+      },
+      {
+        "id": 44260,
+        "fileName": "000000044260.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 253567
+      },
+      {
+        "id": 44279,
+        "fileName": "000000044279.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 166109
+      },
+      {
+        "id": 44590,
+        "fileName": "000000044590.jpg",
+        "width": 640,
+        "height": 246,
+        "bytes": 139441
+      },
+      {
+        "id": 44652,
+        "fileName": "000000044652.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 61456
+      },
+      {
+        "id": 44699,
+        "fileName": "000000044699.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 226868
+      },
+      {
+        "id": 44877,
+        "fileName": "000000044877.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 117627
+      },
+      {
+        "id": 45070,
+        "fileName": "000000045070.jpg",
+        "width": 640,
+        "height": 596,
+        "bytes": 284565
+      },
+      {
+        "id": 45090,
+        "fileName": "000000045090.jpg",
+        "width": 500,
+        "height": 259,
+        "bytes": 83841
+      },
+      {
+        "id": 45229,
+        "fileName": "000000045229.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 154068
+      },
+      {
+        "id": 45472,
+        "fileName": "000000045472.jpg",
+        "width": 640,
+        "height": 428,
+        "bytes": 243046
+      },
+      {
+        "id": 45550,
+        "fileName": "000000045550.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 103506
+      },
+      {
+        "id": 45596,
+        "fileName": "000000045596.jpg",
+        "width": 408,
+        "height": 640,
+        "bytes": 125759
+      },
+      {
+        "id": 45728,
+        "fileName": "000000045728.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 143449
+      },
+      {
+        "id": 46031,
+        "fileName": "000000046031.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 200234
+      },
+      {
+        "id": 46048,
+        "fileName": "000000046048.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 112232
+      },
+      {
+        "id": 46252,
+        "fileName": "000000046252.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 314908
+      },
+      {
+        "id": 46378,
+        "fileName": "000000046378.jpg",
+        "width": 640,
+        "height": 360,
+        "bytes": 133606
+      },
+      {
+        "id": 46463,
+        "fileName": "000000046463.jpg",
+        "width": 500,
+        "height": 400,
+        "bytes": 110488
+      },
+      {
+        "id": 46497,
+        "fileName": "000000046497.jpg",
+        "width": 500,
+        "height": 332,
+        "bytes": 106620
+      },
+      {
+        "id": 46804,
+        "fileName": "000000046804.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 302533
+      },
+      {
+        "id": 46872,
+        "fileName": "000000046872.jpg",
+        "width": 640,
+        "height": 391,
+        "bytes": 218257
+      },
+      {
+        "id": 47010,
+        "fileName": "000000047010.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 208297
+      },
+      {
+        "id": 47112,
+        "fileName": "000000047112.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 188896
+      },
+      {
+        "id": 47121,
+        "fileName": "000000047121.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 73872
+      },
+      {
+        "id": 47571,
+        "fileName": "000000047571.jpg",
+        "width": 639,
+        "height": 640,
+        "bytes": 289436
+      },
+      {
+        "id": 47585,
+        "fileName": "000000047585.jpg",
+        "width": 424,
+        "height": 640,
+        "bytes": 170971
+      },
+      {
+        "id": 47740,
+        "fileName": "000000047740.jpg",
+        "width": 640,
+        "height": 359,
+        "bytes": 204375
+      },
+      {
+        "id": 47769,
+        "fileName": "000000047769.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 92891
+      },
+      {
+        "id": 47801,
+        "fileName": "000000047801.jpg",
+        "width": 612,
+        "height": 612,
+        "bytes": 158627
+      },
+      {
+        "id": 47819,
+        "fileName": "000000047819.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 218530
+      },
+      {
+        "id": 47828,
+        "fileName": "000000047828.jpg",
+        "width": 640,
+        "height": 318,
+        "bytes": 140528
+      },
+      {
+        "id": 48153,
+        "fileName": "000000048153.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 230132
+      },
+      {
+        "id": 48396,
+        "fileName": "000000048396.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 148538
+      },
+      {
+        "id": 48504,
+        "fileName": "000000048504.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 194757
+      },
+      {
+        "id": 48555,
+        "fileName": "000000048555.jpg",
+        "width": 640,
+        "height": 465,
+        "bytes": 99816
+      },
+      {
+        "id": 48564,
+        "fileName": "000000048564.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 93200
+      },
+      {
+        "id": 48924,
+        "fileName": "000000048924.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 234922
+      },
+      {
+        "id": 49060,
+        "fileName": "000000049060.jpg",
+        "width": 640,
+        "height": 411,
+        "bytes": 164499
+      },
+      {
+        "id": 49091,
+        "fileName": "000000049091.jpg",
+        "width": 640,
+        "height": 428,
+        "bytes": 155751
+      },
+      {
+        "id": 49259,
+        "fileName": "000000049259.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 268677
+      },
+      {
+        "id": 49269,
+        "fileName": "000000049269.jpg",
+        "width": 431,
+        "height": 640,
+        "bytes": 117651
+      },
+      {
+        "id": 49759,
+        "fileName": "000000049759.jpg",
+        "width": 640,
+        "height": 457,
+        "bytes": 167831
+      },
+      {
+        "id": 49761,
+        "fileName": "000000049761.jpg",
+        "width": 640,
+        "height": 479,
+        "bytes": 142097
+      },
+      {
+        "id": 49810,
+        "fileName": "000000049810.jpg",
+        "width": 640,
+        "height": 424,
+        "bytes": 187706
+      },
+      {
+        "id": 50006,
+        "fileName": "000000050006.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 152904
+      },
+      {
+        "id": 50145,
+        "fileName": "000000050145.jpg",
+        "width": 480,
+        "height": 320,
+        "bytes": 52027
+      },
+      {
+        "id": 50149,
+        "fileName": "000000050149.jpg",
+        "width": 500,
+        "height": 376,
+        "bytes": 183234
+      },
+      {
+        "id": 50165,
+        "fileName": "000000050165.jpg",
+        "width": 640,
+        "height": 431,
+        "bytes": 195729
+      },
+      {
+        "id": 50326,
+        "fileName": "000000050326.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 37433
+      },
+      {
+        "id": 50331,
+        "fileName": "000000050331.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 164544
+      },
+      {
+        "id": 50380,
+        "fileName": "000000050380.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 162940
+      },
+      {
+        "id": 50638,
+        "fileName": "000000050638.jpg",
+        "width": 640,
+        "height": 393,
+        "bytes": 243662
+      },
+      {
+        "id": 50679,
+        "fileName": "000000050679.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 85380
+      },
+      {
+        "id": 50811,
+        "fileName": "000000050811.jpg",
+        "width": 640,
+        "height": 605,
+        "bytes": 163013
+      },
+      {
+        "id": 50828,
+        "fileName": "000000050828.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 119968
+      },
+      {
+        "id": 50844,
+        "fileName": "000000050844.jpg",
+        "width": 334,
+        "height": 500,
+        "bytes": 191366
+      },
+      {
+        "id": 50896,
+        "fileName": "000000050896.jpg",
+        "width": 640,
+        "height": 640,
+        "bytes": 312545
+      },
+      {
+        "id": 50943,
+        "fileName": "000000050943.jpg",
+        "width": 640,
+        "height": 319,
+        "bytes": 112732
+      },
+      {
+        "id": 51008,
+        "fileName": "000000051008.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 123130
+      },
+      {
+        "id": 51309,
+        "fileName": "000000051309.jpg",
+        "width": 640,
+        "height": 360,
+        "bytes": 228597
+      },
+      {
+        "id": 51314,
+        "fileName": "000000051314.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 109612
+      },
+      {
+        "id": 51326,
+        "fileName": "000000051326.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 212332
+      },
+      {
+        "id": 51598,
+        "fileName": "000000051598.jpg",
+        "width": 360,
+        "height": 640,
+        "bytes": 84339
+      },
+      {
+        "id": 51610,
+        "fileName": "000000051610.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 63433
+      },
+      {
+        "id": 51712,
+        "fileName": "000000051712.jpg",
+        "width": 640,
+        "height": 368,
+        "bytes": 206669
+      },
+      {
+        "id": 51738,
+        "fileName": "000000051738.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 73750
+      },
+      {
+        "id": 51938,
+        "fileName": "000000051938.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 154195
+      },
+      {
+        "id": 51961,
+        "fileName": "000000051961.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 174148
+      },
+      {
+        "id": 51976,
+        "fileName": "000000051976.jpg",
+        "width": 640,
+        "height": 428,
+        "bytes": 182068
+      },
+      {
+        "id": 52007,
+        "fileName": "000000052007.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 248801
+      },
+      {
+        "id": 52017,
+        "fileName": "000000052017.jpg",
+        "width": 640,
+        "height": 425,
+        "bytes": 89092
+      },
+      {
+        "id": 52412,
+        "fileName": "000000052412.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 228410
+      },
+      {
+        "id": 52413,
+        "fileName": "000000052413.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 104132
+      },
+      {
+        "id": 52462,
+        "fileName": "000000052462.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 180902
+      },
+      {
+        "id": 52507,
+        "fileName": "000000052507.jpg",
+        "width": 640,
+        "height": 438,
+        "bytes": 230322
+      },
+      {
+        "id": 52565,
+        "fileName": "000000052565.jpg",
+        "width": 640,
+        "height": 458,
+        "bytes": 90885
+      },
+      {
+        "id": 52591,
+        "fileName": "000000052591.jpg",
+        "width": 359,
+        "height": 640,
+        "bytes": 115700
+      },
+      {
+        "id": 52891,
+        "fileName": "000000052891.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 153377
+      },
+      {
+        "id": 52996,
+        "fileName": "000000052996.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 125305
+      },
+      {
+        "id": 53505,
+        "fileName": "000000053505.jpg",
+        "width": 428,
+        "height": 640,
+        "bytes": 105290
+      },
+      {
+        "id": 53529,
+        "fileName": "000000053529.jpg",
+        "width": 500,
+        "height": 333,
+        "bytes": 107753
+      },
+      {
+        "id": 53624,
+        "fileName": "000000053624.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 211644
+      },
+      {
+        "id": 53626,
+        "fileName": "000000053626.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 170866
+      },
+      {
+        "id": 53909,
+        "fileName": "000000053909.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 149014
+      },
+      {
+        "id": 53994,
+        "fileName": "000000053994.jpg",
+        "width": 481,
+        "height": 640,
+        "bytes": 191513
+      },
+      {
+        "id": 54123,
+        "fileName": "000000054123.jpg",
+        "width": 640,
+        "height": 428,
+        "bytes": 281564
+      },
+      {
+        "id": 54164,
+        "fileName": "000000054164.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 103352
+      },
+      {
+        "id": 54592,
+        "fileName": "000000054592.jpg",
+        "width": 640,
+        "height": 418,
+        "bytes": 64231
+      },
+      {
+        "id": 54593,
+        "fileName": "000000054593.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 290512
+      },
+      {
+        "id": 54605,
+        "fileName": "000000054605.jpg",
+        "width": 612,
+        "height": 612,
+        "bytes": 153288
+      },
+      {
+        "id": 54628,
+        "fileName": "000000054628.jpg",
+        "width": 375,
+        "height": 500,
+        "bytes": 155291
+      },
+      {
+        "id": 54654,
+        "fileName": "000000054654.jpg",
+        "width": 407,
+        "height": 640,
+        "bytes": 195226
+      },
+      {
+        "id": 54931,
+        "fileName": "000000054931.jpg",
+        "width": 427,
+        "height": 640,
+        "bytes": 183503
+      },
+      {
+        "id": 54967,
+        "fileName": "000000054967.jpg",
+        "width": 424,
+        "height": 640,
+        "bytes": 114373
+      },
+      {
+        "id": 55002,
+        "fileName": "000000055002.jpg",
+        "width": 500,
+        "height": 375,
+        "bytes": 122619
+      },
+      {
+        "id": 55022,
+        "fileName": "000000055022.jpg",
+        "width": 480,
+        "height": 640,
+        "bytes": 192233
+      },
+      {
+        "id": 55072,
+        "fileName": "000000055072.jpg",
+        "width": 640,
+        "height": 427,
+        "bytes": 194713
+      },
+      {
+        "id": 55150,
+        "fileName": "000000055150.jpg",
+        "width": 640,
+        "height": 426,
+        "bytes": 182222
+      },
+      {
+        "id": 55167,
+        "fileName": "000000055167.jpg",
+        "width": 640,
+        "height": 360,
+        "bytes": 210293
+      },
+      {
+        "id": 55299,
+        "fileName": "000000055299.jpg",
+        "width": 640,
+        "height": 429,
+        "bytes": 99990
+      },
+      {
+        "id": 55528,
+        "fileName": "000000055528.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 91664
+      },
+      {
+        "id": 55950,
+        "fileName": "000000055950.jpg",
+        "width": 426,
+        "height": 640,
+        "bytes": 168992
+      },
+      {
+        "id": 56127,
+        "fileName": "000000056127.jpg",
+        "width": 580,
+        "height": 640,
+        "bytes": 262721
+      },
+      {
+        "id": 56288,
+        "fileName": "000000056288.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 132152
+      },
+      {
+        "id": 56344,
+        "fileName": "000000056344.jpg",
+        "width": 640,
+        "height": 480,
+        "bytes": 84587
+      },
+      {
+        "id": 56350,
+        "fileName": "000000056350.jpg",
+        "width": 612,
+        "height": 612,
+        "bytes": 139726
+      },
+      {
+        "id": 56545,
+        "fileName": "000000056545.jpg",
+        "width": 505,
+        "height": 640,
+        "bytes": 164141
+      }
+    ]
+  },
+  "note": "Raw COCO images, annotations and predictions_raw.json are NOT committed; the builder, this manifest and assets/metrics-data.js are.",
+  "builder": {
+    "path": "research/coco/build_real_slice.py",
+    "rerun": "python research/coco/build_real_slice.py  # download + infer + build"
+  },
+  "artifact": {
+    "path": "assets/metrics-data.js",
+    "bytes": 956183,
+    "sha256": "88b38353401559a5a671631725e065e0f66ff2c00be781d91551a24857892f3d"
+  },
+  "model": {
+    "name": "Faster R-CNN ResNet-50 FPN v2 (torchvision)",
+    "weights": "FasterRCNN_ResNet50_FPN_V2_Weights.DEFAULT",
+    "weightsSha256": "dd69338a24b8d7381807e247652bdc356325bcbaf1cd3e092e00e0a1a58706bf",
+    "torch": "2.12.1+cpu",
+    "torchvision": "0.27.1+cpu",
+    "transform": "FasterRCNN_ResNet50_FPN_V2_Weights.DEFAULT.transforms()",
+    "inference": "model([tensor]) under torch.inference_mode(), one image at a time",
+    "postprocessing": "torchvision defaults (score_thresh 0.05, NMS 0.5, 100 dets/image)",
+    "frozenPredictions": "predictionCount in dataset; scores x100 rounded to 2 dp, boxes rounded to 1 px; no score or box is altered otherwise"
+  },
+  "active": {
+    "iouPixels": 0.6634,
+    "iouCanvas": 0.6635,
+    "candidates": 11,
+    "autoPickId": 1482,
+    "class": "person",
+    "predId": 7049,
+    "gtId": 783,
+    "imageId": 50380,
+    "fileName": "000000050380.jpg",
+    "score100": 99.85,
+    "gtAreaFrac": 0.1303
+  },
+  "generatedAt": "2026-12-23"
+}
