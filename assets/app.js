@@ -13,22 +13,17 @@
   var clamp = M.clamp;
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
+  var DATA = M.DATASET || {};
+  var ACTIVE_IMAGE = M.ACTIVE_IMAGE || {};
   var DEFAULT = {
-    pred: { x: 24, y: 28, w: 40, h: 40 },
+    pred: M.PRED_DEFAULT || { x: 0, y: 0, w: 10, h: 10 },
     tau: 0.5,
     conf: 65
   };
 
-  /* The preset set is intentionally defined here, not read from the engine:
-     "擦肩而过" means zero overlap with GT, which is the pedagogically useful
-     extreme for the threshold story. */
-  var PRESET_GEOMETRY = {
-    perfect: { x: 20, y: 20, w: 40, h: 40 },
-    slight: { x: 24, y: 28, w: 40, h: 40 },
-    large: { x: 8, y: 8, w: 64, h: 64 },
-    small: { x: 32, y: 32, w: 16, h: 16 },
-    missed: { x: 61, y: 20, w: 39, h: 40 }
-  };
+  /* Preset boxes are derived from the real active GT by the engine. */
+  var PRESET_GEOMETRY = {};
+  (M.PRESETS || []).forEach(function (preset) { PRESET_GEOMETRY[preset.id] = preset.pred; });
 
   var state = {
     pred: { x: DEFAULT.pred.x, y: DEFAULT.pred.y, w: DEFAULT.pred.w, h: DEFAULT.pred.h },
@@ -51,10 +46,13 @@
   var NARRATION_DELAY = 300;
   var calloutEl = document.querySelector('.drag-callout');
   var calloutDismissed = false;
-  var CLASS_LABEL = { cat: '猫', dog: '狗', car: '汽车', person: '行人' };
+  var CLASS_LABEL = {};
+  var prLegendItems = {};
+  M.CLASSES.forEach(function (c) { CLASS_LABEL[c.key] = c.label; });
   var lensState = { hover: null, focus: null };
 
   function fmt(n, digits) { return Number(n).toFixed(digits); }
+  function scoreText(n) { return String(Math.round(Number(n) * 100) / 100); }
   function pct(n, digits) { return (Number(n) * 100).toFixed(digits) + '%'; }
   function sameRect(a, b) {
     return Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01 &&
@@ -90,6 +88,23 @@
     var p = state.pred;
     var gt = res.gt;
     var inter = res.overlap;
+    var ac = res.activeClassResult;
+    var photo = $('activePhoto');
+
+    if (photo && ACTIVE_IMAGE.width && ACTIVE_IMAGE.height) {
+      var ps = 100 / Math.max(ACTIVE_IMAGE.width, ACTIVE_IMAGE.height);
+      var pw = ACTIVE_IMAGE.width * ps;
+      var ph = ACTIVE_IMAGE.height * ps;
+      photo.setAttribute('x', ((100 - pw) / 2).toFixed(3));
+      photo.setAttribute('y', ((100 - ph) / 2).toFixed(3));
+      photo.setAttribute('width', pw.toFixed(3));
+      photo.setAttribute('height', ph.toFixed(3));
+    }
+    setText('railSubjectName', ac.label);
+    setText('railSubjectEn', ac.en.toUpperCase());
+    setText('railConfidence', scoreText(res.active.score) + ' 分 · PRED');
+    $('railSource').textContent = '真实图 #' + (ACTIVE_IMAGE.id || '—') + ' · COCO val2017 · ' +
+      (DATA.model || 'Faster R-CNN');
 
     predBox.setAttribute('x', p.x.toFixed(2));
     predBox.setAttribute('y', p.y.toFixed(2));
@@ -197,7 +212,7 @@
 
     $('verdictSentence').textContent = hit
       ? 'IoU ' + fmt(res.overlap.iou, 4) + ' ≥ τ ' + fmt(res.tau, 2) + '，活预测记 TP，匹配结果进入下方成绩单。'
-      : 'IoU ' + fmt(res.overlap.iou, 4) + ' < τ ' + fmt(res.tau, 2) + '，活预测记 FP，并产生 1 个漏检 FN。';
+      : 'IoU ' + fmt(res.overlap.iou, 4) + ' < τ ' + fmt(res.tau, 2) + '，活预测记 FP；TP / FN 的增减还取决于贪心匹配。';
 
     var margin = res.overlap.iou - res.tau;
     var marginText = (margin >= 0 ? '+' : '−') + fmt(Math.abs(margin), 4);
@@ -273,6 +288,12 @@
     var a = res.activeClassResult;
     var allKept = 0;
     res.classes.forEach(function (c) { allKept += c.kept; });
+    setText('confidenceSubtitle', '· 真实模型输出', false);
+    setText('predTotal', String(M.PREDICTIONS.length), false);
+    setText('activeClassKeptLabel', a.label, false);
+    setText('activeClassTotal', String(a.predictions.length), false);
+    setText('activeLegendId', '#' + res.active.id, false);
+    setText('activeLegendScore', scoreText(res.active.score), false);
     setText('precisionValue', fmt(a.precision, 3), true);
     setText('recallValue', fmt(a.recall, 3), true);
     setText('f1Value', fmt(a.f1, 3), true);
@@ -358,17 +379,18 @@
     all.forEach(function (p) { if (p.active) { activeBar = p; } });
     var activeLabel = $('confActiveLabel');
     if (activeLabel && activeBar) {
-      activeLabel.textContent = '活 #' + activeBar.id + ' · 分数固定 ' + activeBar.score;
+      activeLabel.textContent = '活 #' + activeBar.id + ' · 分数固定 ' + scoreText(activeBar.score);
     }
     $('confidenceStrip').setAttribute('aria-label',
-      '四类各 48 条、共 ' + M.PREDICTIONS.length + ' 条预测的置信度分布，按置信度从 100 到 0 排列；置信度门槛 c ' +
+      '真实检测预测共 ' + M.PREDICTIONS.length + ' 条，按置信度从 100 到 0 排列；置信度门槛 c ' +
       res.conf + '：' + res.classes.map(function (c) {
         return c.label + ' ' + c.kept + '/' + c.predictions.length + ' 条采纳';
       }).join('，') + '。');
     var countsEl = document.querySelector('.confidence-counts');
     if (countsEl) {
       countsEl.setAttribute('aria-label',
-        '全部类别采纳 ' + allKept + '/' + M.PREDICTIONS.length + ' 条，猫类采纳 ' + a.kept + '/' + a.predictions.length + ' 条');
+        '全部类别采纳 ' + allKept + '/' + M.PREDICTIONS.length + ' 条，' + a.label + '类采纳 ' +
+        a.kept + '/' + a.predictions.length + ' 条');
     }
   }
 
@@ -417,6 +439,20 @@
     return d;
   }
 
+  function buildPRLegend() {
+    var legend = $('prLegend');
+    if (!legend) { return; }
+    legend.innerHTML = '';
+    prLegendItems = {};
+    M.CLASSES.forEach(function (c) {
+      var span = document.createElement('span');
+      span.setAttribute('data-legend-class', c.key);
+      span.innerHTML = '<i></i>' + c.label;
+      legend.appendChild(span);
+      prLegendItems[c.key] = span;
+    });
+  }
+
   function syncPR(res) {
     var active = res.activeClassResult;
     var currentPath = null;
@@ -431,6 +467,9 @@
       }
       path.setAttribute('d', curvePath(c.curve, false));
       path.setAttribute('class', c.key === res.activeClass ? 'is-current' : 'is-muted');
+      if (prLegendItems[c.key]) {
+        prLegendItems[c.key].classList.toggle('is-current', c.key === res.activeClass);
+      }
       if (c.key === res.activeClass) { currentPath = path; }
     });
     if (currentPath) { $('curveGroup').appendChild(currentPath); }
@@ -447,25 +486,25 @@
     var cross = $('prCrosshair');
     cross.style.left = px.toFixed(3) + '%';
     cross.style.bottom = ((wp.precision * 100)).toFixed(3) + '%';
-    // Keep the wider four-class label inside the plot on narrow screens too:
-    // centre it over the crosshair in the middle of the axis, right-align at
-    // the right edge, left-align near the left edge.
+    // Keep the wider work-point label inside the plot at every viewport.
     cross.setAttribute('data-edge', wp.recall >= 0.25 && wp.recall <= 0.65
       ? 'center'
       : (wp.recall > 0.65 ? 'right' : 'left'));
     $('crosshairLabel').textContent = 'P ' + fmt(wp.precision, 3) + ' · R ' + fmt(wp.recall, 3) + ' · c ' + res.conf;
 
     setText('apValue', fmt(active.ap, 3), true);
-    setText('prCaption', 'VOC 全点插值 · 积分至观测到的最大召回', false);
+    setText('apSubject', active.label + ' · ' + active.en, false);
+    setText('tabApLabel', active.label + ' AP', false);
+    setText('prCaption', 'VOC 全点插值 · 淡线为其余 7 类 · 积分至最大召回', false);
     $('prWorkpoint').textContent = active.kept > 0
-      ? '准星 ← 04 ' + active.label + '轨采纳集：TP ' + active.tp + ' + FP ' + active.fp + ' = ' + active.kept +
+      ? '准星 ← 04 ' + active.label + '类采纳集：TP ' + active.tp + ' + FP ' + active.fp + ' = ' + active.kept +
         ' 条 → P ' + active.tp + '/' + active.kept + '=' + fmt(wp.precision, 3) +
         '，R ' + active.tp + '/' + active.gtCount + '=' + fmt(wp.recall, 3)
-      : '准星 ← 04 ' + active.label + '轨：c=' + res.conf + ' 没有采纳预测，工作点未定义；AP 面积仍照常积分';
+      : '准星 ← 04 ' + active.label + '类：c=' + res.conf + ' 没有采纳预测，工作点未定义；AP 面积仍照常积分';
     $('prChart').setAttribute('aria-label',
-      '四类 PR 曲线；当前猫类 AP ' + fmt(active.ap, 3) + '，工作点 Precision ' +
+      '真实数据 PR 曲线；当前' + active.label + '类 AP ' + fmt(active.ap, 3) + '，工作点 Precision ' +
       fmt(wp.precision, 3) + '、Recall ' + fmt(wp.recall, 3) +
-      '，来自 04 猫类采纳集，置信度门槛 c=' + res.conf);
+      '，来自 04 ' + active.label + '类采纳集，置信度门槛 c=' + res.conf);
     $('tabAp').textContent = fmt(active.ap, 3);
   }
 
@@ -478,6 +517,7 @@
       var row = document.createElement('div');
       row.className = 'map-row';
       row.setAttribute('data-class', c.key);
+      row.title = c.label + '（' + c.en + '）';
       row.innerHTML =
         '<span class="map-cat">' + c.label + '<small>' + c.en + '</small></span>' +
         '<span class="map-track"><span class="map-bar-fill"></span></span>' +
@@ -500,14 +540,17 @@
       row.classList.toggle('is-current', c.key === res.activeClass);
     });
     setText('mapValue', fmt(res.map, 3), true);
-    $('mapFormula').textContent = '(' + res.classes.map(function (c) { return fmt(c.ap, 3); }).join('+') + ')÷4';
+    var fullFormula = '(' + res.classes.map(function (c) { return fmt(c.ap, 3); }).join(' + ') + ') ÷ ' + res.classes.length;
+    $('mapFormula').textContent = 'Σ ' + res.classes.length + ' 个 AP ÷ ' + res.classes.length + ' = ' + fmt(res.map, 3);
+    $('mapFormula').title = fullFormula + ' = ' + fmt(res.map, 3);
+    setText('mapAsideLabel', res.classes.length + ' 类 AP 算术平均', false);
     setText('mapTauLabel', fmt(res.tau, 2));
     setText('mapSubTau', fmt(res.tau, 2));
     $('mapBars').setAttribute('aria-label',
-      '四类 AP：' + res.classes.map(function (c) { return c.label + ' ' + fmt(c.ap, 3); }).join('，') +
-      '；mAP ' + fmt(res.map, 3));
-    $('mapConclusion').textContent = '猫 AP ' + fmt(res.activeClassResult.ap, 3) + ' · mAP ' + fmt(res.map, 3) +
-      (res.active.hit ? '：当前判为 TP，四类 AP 取算术平均。' : '：当前判为 FP，mAP 随四类 AP 实时重算。');
+      res.classes.length + ' 类 AP：' + res.classes.map(function (c) { return c.label + ' ' + fmt(c.ap, 3); }).join('，') +
+      '；mAP ' + fmt(res.map, 3) + '。' + fullFormula);
+    $('mapConclusion').textContent = res.activeClassResult.label + ' AP ' + fmt(res.activeClassResult.ap, 3) + ' · mAP ' + fmt(res.map, 3) +
+      (res.active.hit ? '：活预测判为 TP；' + res.classes.length + ' 类 AP 取算术平均。' : '：活预测判为 FP；mAP 随 ' + res.classes.length + ' 类 AP 实时重算。');
     $('tabMap').textContent = fmt(res.map, 3);
     $('tabIou').textContent = fmt(res.overlap.iou, 4);
     positionMapAverage();
@@ -551,22 +594,25 @@
       if (b.active.hit) {
         return 'IoU ' + ni + ' 越过 τ=' + fmt(b.tau, 2) + '：FP→TP，成绩单 TP 格亮起，PR/AP 与 mAP 随之重算。';
       }
-      return 'IoU ' + ni + ' 跌破 τ=' + fmt(b.tau, 2) + '：TP→FP，猫出现漏检 FN，成绩单、PR/AP 与 mAP 随之重算。';
+      return 'IoU ' + ni + ' 跌破 τ=' + fmt(b.tau, 2) + '：TP→FP，' + b.activeClassResult.label +
+        '类成绩单、PR/AP 与 mAP 随之重算。';
     }
     if (cause === 'conf') {
       var ac = a.activeClassResult;
       var bc = b.activeClassResult;
-      return '置信度门槛 c ' + a.conf + '→' + b.conf + '：猫采纳 ' + ac.kept + '→' + bc.kept +
+      return '置信度门槛 c ' + a.conf + '→' + b.conf + '：' + bc.label + '采纳 ' + ac.kept + '→' + bc.kept +
         ' 条，TP ' + ac.tp + '→' + bc.tp + '，FP ' + ac.fp + '→' + bc.fp +
         '；PR 准星移动，AP ' + fmt(ac.ap, 3) + ' 不变。';
     }
     if (cause === 'tau') {
       return 'τ ' + fmt(a.tau, 2) + '→' + fmt(b.tau, 2) + '：TP ' + a.activeClassResult.tp +
-        '→' + b.activeClassResult.tp + '，猫 AP ' + fmt(a.activeClassResult.ap, 3) +
+        '→' + b.activeClassResult.tp + '，' + b.activeClassResult.label + ' AP ' + fmt(a.activeClassResult.ap, 3) +
         '→' + fmt(b.activeClassResult.ap, 3) + '，mAP 同步重算。';
     }
     if (cause === 'reset') {
-      return '已重置：IoU 0.5625 · τ 0.50 · c 65；猫回到 TP 15 / FP 5 / FN 15。';
+      var rc = b.activeClassResult;
+      return '已重置：IoU ' + ni + ' · τ ' + fmt(b.tau, 2) + ' · c ' + b.conf + '；' +
+        rc.label + '回到 TP ' + rc.tp + ' / FP ' + rc.fp + ' / FN ' + rc.fn + '。';
     }
     if (cause === 'resize') {
       return '预测框缩放至 ' + b.pred.w.toFixed(1) + '×' + b.pred.h.toFixed(1) +
@@ -756,7 +802,7 @@
     if ((evt.key === 'r' || evt.key === 'R') && !evt.metaKey && !evt.ctrlKey && !evt.altKey) {
       var tag = (evt.target && evt.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') { return; }
-      if ($('noteDialog').open) { return; }
+      if ($('noteDialog').open || ($('datasetDialog') && $('datasetDialog').open)) { return; }
       evt.preventDefault();
       $('resetBtn').click();
     }
@@ -764,60 +810,77 @@
 
   /* ------------------------------------------------------------- notes */
 
-  var NOTES = {
-    geometry: {
-      eyebrow: '01 / GEOMETRY',
-      title: '两个框，先看它们怎样相交',
-      body: '<p>真值框 GT 固定，预测框可以拖动、可以缩放。两者重叠的区域叫<span class="note-em">交集 ∩</span>；两个框一共覆盖到的区域叫<span class="note-em">并集 ∪</span>。</p>' +
-        '<code class="note-formula">∩ = overlap area\n∪ = GT + Pred − ∩\nIoU = ∩ / ∪</code>' +
-        '<p>画布坐标是 0–100，面积单位记作 u²。右下角手柄以左上角为锚点，改变预测框的宽度和高度。</p>'
-    },
-    iou: {
-      eyebrow: '02 / OVERLAP → IoU',
-      title: 'IoU 是交叠面积占并集的比例',
-      body: '<p>先把面积拆成三块：只有 GT 的 <span class="note-em">gtOnly</span>、共同命中的 <span class="note-em">∩</span>、只有预测的 <span class="note-em">predOnly</span>。它们拼起来正好是并集。</p>' +
-        '<code class="note-formula">IoU = ∩ / (GT + Pred − ∩)\n    = 1152 / (1600 + 1600 − 1152)\n    = 0.5625</code>' +
-        '<p>IoU 不看类别、不看置信度，只回答“这两个框贴得有多近”。它是整条因果链的第一颗齿轮。</p>'
-    },
-    tau: {
-      eyebrow: '03 / THRESHOLD',
-      title: 'τ 把连续的 IoU 变成离散的 TP / FP',
-      body: '<p>一个预测到底算不算命中？先定一条门槛 τ，再做一次比较：<span class="note-em">IoU ≥ τ</span> 记 TP，否则记 FP。</p>' +
-        '<code class="note-formula">hit = IoU ≥ τ\nTP = 匹配成功\nFP = 不匹配的预测</code>' +
-        '<p>τ 从 0.30 调到 0.90，同一只框可以在 TP 与 FP 之间翻面。门槛变严时，同一只框更容易从 TP 翻成 FP；PR 曲线与各指标都要重新核算，AP 并不随 τ 单向变化。</p>'
-    },
-    score: {
-      eyebrow: '04 / SCORECARD',
-      title: 'TP / FP / FN 是成绩单的三块积木',
-      body: '<p>置信度门槛 c 决定哪些预测被<span class="note-em">采纳</span>。在采纳的预测里，命中是 TP、误报是 FP；没被任何预测匹配上的 GT 是 FN。</p>' +
-        '<code class="note-formula">P = TP / (TP + FP)  报得准\nR = TP / (TP + FN)  找得全\nF1 = 2PR / (P + R)  两端平衡</code>' +
-        '<p>c 只移动当前工作点，不改变 AP：AP 的曲线本来就把所有 c 扫过一遍。所以拉动 c 时，P/R/F1 会动，AP 和 mAP 不动。</p>' +
-        '<p class="note-sample">合成检测集：每类 30 个 GT（共 120 个）、全类 192 条预测（每类 48 条）。这些数字用于练习推导，不是真实评测基准。</p>'
-    },
-    pr: {
-      eyebrow: '05 / PR → AP',
-      title: 'AP 是 PR 曲线下的面积',
-      body: '<p>把当前类的 48 条预测按置信度从高到低排队，每放行一条就得到一个 (Recall, Precision) 点。把点连成包络曲线，<span class="note-em">AP</span> 就是这条曲线下的<span class="note-em">面积</span>。</p>' +
-        '<code class="note-formula">P_interp(r) = max P(r′),  r′ ≥ r\nAP = Σ (Rₙ − Rₙ₋₁) · Pₙ</code>' +
-        '<p>本页使用 VOC 全点插值：某个召回率处的精度，取所有不低于该召回率处的最大精度。例如猫在 R = 0.500 的包络精度为 0.789，而不是该点的原始值。</p>' +
-        '<p>十字准星是当前置信度门槛 c 的工作点；拖动 c 时准星移动，但 AP 面积保持不变。</p>' +
-        '<p class="note-sample">合成检测集：每类 30 个 GT、48 条预测，所以 PR 曲线比小样本密；但仍是用于推导的合成数据，不是真实评测曲线。</p>'
-    },
-    map: {
-      eyebrow: '06 / MEAN',
-      title: 'mAP 是四类 AP 的算术平均',
-      body: '<p>猫、狗、汽车、行人各有一条 PR 曲线、各有一个 AP。把它们相加再除以 4，就得到 <span class="note-em">mAP@0.50</span>。</p>' +
-        '<code class="note-formula">mAP = (AP猫 + AP狗 + AP车 + AP人) / 4\n    = (0.794 + 0.451 + 0.690 + 0.487) / 4\n    = 0.606</code>' +
-        '<p>平均线是四类的共同基准。当前类是猫；拖动预测框会改变猫的 IoU，判定变化后猫 AP 与四类 mAP 一起重算，不是固定值。</p>' +
-        '<p>注意：06 的四根柱是四类各自的 AP，不是四个 IoU；mAP@0.50 只表示四类都在同一个 τ = 0.50 下计算后再算术平均。真实 COCO 主指标 mAP@[.50:.95] 是在 .50 到 .95 十个 IoU 阈值上各算一次 mAP 再平均，本站只有一个 τ 滑块，展示的是单阈值教学版。</p>'
-    }
-  };
+  function noteFor(key) {
+    var res = lastResult || M.evaluate({ pred: DEFAULT.pred, tau: DEFAULT.tau, conf: DEFAULT.conf });
+    var a = res.activeClassResult;
+    var o = res.overlap;
+    var ds = DATA;
+    var img = ACTIVE_IMAGE;
+    var sampleNote = '真实数据：COCO val2017 图像 #' + (img.id || '—') + '（' + (img.width || '—') + '×' + (img.height || '—') +
+      '）的官方标注与模型预测；本切片 ' + (ds.imageCount || 500) + ' 张图、' + M.CLASSES.length + ' 类、' +
+      M.GT_COUNT + ' 个 GT、' + M.PREDICTIONS.length + ' 条预测（' + ds.model + '）。各真实类别的 GT / 预测数可以不同，页面没有补成整齐的假数字。';
+    var iouNumbers = 'IoU = ∩ / (GT + Pred − ∩)\n    = ' + fmt(o.inter, 1) + ' / (' + fmt(o.gtArea, 1) +
+      ' + ' + fmt(o.predArea, 1) + ' − ' + fmt(o.inter, 1) + ')\n    = ' + fmt(o.iou, 4);
+    var mapFormula = 'mAP@0.50 = (' + res.classes.map(function (c) { return fmt(c.ap, 3); }).join(' + ') + ') / ' + res.classes.length +
+      '\n       = ' + fmt(res.map, 3);
+    var classCounts = res.classes.map(function (c) { return c.label + ' ' + c.gtCount + ' GT / ' + c.predictions.length + ' 条预测'; }).join('；');
+    var notes = {
+      geometry: {
+        eyebrow: '01 / GEOMETRY',
+        title: '真实照片上，两个框怎样相交',
+        body: '<p>真值框 GT 来自 COCO 官方标注，预测框来自 Faster R-CNN 的模型输出。两者重叠的区域叫<span class="note-em">交集 ∩</span>；两个框一共覆盖到的区域叫<span class="note-em">并集 ∪</span>。</p>' +
+          '<code class="note-formula">∩ = overlap area\n∪ = GT + Pred − ∩\nIoU = ∩ / ∪</code>' +
+          '<p>画布把真实图片等比放进 0–100 网格，所以面积数字是网格面积 u²，不是原图像素；右下角手柄以左上角为锚点改变预测框宽高。底图只帮助定位，IoU 的计算只使用两个矩形。</p>' +
+          '<p class="note-sample">' + sampleNote + '</p>'
+      },
+      iou: {
+        eyebrow: '02 / OVERLAP → IoU',
+        title: 'IoU 是交叠面积占并集的比例',
+        body: '<p>先把面积拆成三块：只有 GT 的 <span class="note-em">gtOnly</span>、共同命中的 <span class="note-em">∩</span>、只有预测的 <span class="note-em">predOnly</span>。它们拼起来正好是并集。</p>' +
+          '<code class="note-formula">' + iouNumbers + '</code>' +
+          '<p>IoU 不看类别、不看置信度，只回答“这两个框贴得有多近”。在真实检测里，一个预测还会和同图同类的多个 GT 比较；本页按分数顺序一对一贪心匹配，同一个 GT 只能回答一个预测。</p>'
+      },
+      tau: {
+        eyebrow: '03 / THRESHOLD',
+        title: 'τ 把连续的 IoU 变成离散的 TP / FP',
+        body: '<p>一个预测到底算不算命中？先定一条门槛 τ，再做一次比较：<span class="note-em">best IoU ≥ τ</span> 记命中，否则记 FP。</p>' +
+          '<code class="note-formula">hit = best IoU ≥ τ\nTP = 命中且被采纳\nFP = 未命中且被采纳\nFN = 该类的 GT − TP</code>' +
+          '<p>τ 从 0.30 调到 0.90，同一个框会在命中与未命中之间翻面；每一类都会重新匹配、重算 PR / AP，mAP 也随之变化。因此 τ 不是只影响活框的“开关”，而是改变整套评测口径。</p>'
+      },
+      score: {
+        eyebrow: '04 / SCORECARD',
+        title: 'TP / FP / FN 是成绩单的三块积木',
+        body: '<p>置信度门槛 c 决定哪些预测被<span class="note-em">采纳</span>。在采纳的预测里，命中是 TP、误报是 FP；没被任何预测匹配上的 GT 是 FN。</p>' +
+          '<code class="note-formula">P = TP / (TP + FP)  报得准\nR = TP / (TP + FN)  找得全\nF1 = 2PR / (P + R)  两端平衡</code>' +
+          '<p>c 只移动当前工作点，不改变 AP：AP 的曲线本来就把所有 c 扫过一遍。所以拉动 c 时，P/R/F1 会动，AP 和 mAP 不动。</p>' +
+          '<p class="note-sample">' + sampleNote + '<br>当前各类：' + classCounts + '。</p>'
+      },
+      pr: {
+        eyebrow: '05 / PR → AP',
+        title: 'AP 是 PR 曲线下的面积',
+        body: '<p>把当前类（' + a.label + '）的全部 ' + a.predictions.length + ' 条预测按置信度从高到低排队；每放行一条，就得到一个新的 (Recall, Precision) 点。把点连成包络曲线，<span class="note-em">AP</span> 就是这条曲线下的<span class="note-em">面积</span>。</p>' +
+          '<code class="note-formula">P_interp(r) = max P(r′),  r′ ≥ r\nAP = Σ (Rₙ − Rₙ₋₁) · Pₙ</code>' +
+          '<p>本页使用 VOC 全点插值：某个召回率处的精度，取所有不低于该召回率处的最大精度；积分到实际观测到的最大召回。图中其他类曲线变淡只是视觉选中，不是丢弃。</p>' +
+          '<p>十字准星是当前置信度门槛 c 的工作点；拖动 c 时准星移动，但 AP 面积保持不变。真实图像中每类 GT 数不同，所以每类 Recall 的分母不同，不能把 IoU 直接平均成 AP。</p>' +
+          '<p class="note-sample">当前 ' + a.label + ' 类：' + a.gtCount + ' 个 GT、' + a.predictions.length + ' 条真实模型预测。AP 衡量的是整条排序曲线，单阈值下的一个点不能代表它。</p>'
+      },
+      map: {
+        eyebrow: '06 / MEAN',
+        title: 'mAP 是各类 AP 的算术平均',
+        body: '<p>本页 8 个真实类别各有一条 PR 曲线、各有一个 AP。把它们相加再除以 ' + res.classes.length + '，就得到 <span class="note-em">mAP@0.50</span> 的当前教学值 ' + fmt(res.map, 3) + '。</p>' +
+          '<code class="note-formula">' + mapFormula + '</code>' +
+          '<p>平均线是 ' + res.classes.length + ' 类的共同基准。当前类是' + a.label + '；拖动预测框会先改变它的 IoU 与匹配，再重算 AP，最后带动 mAP。</p>' +
+          '<p>注意：06 的 ' + res.classes.length + ' 根柱是各类 AP，不是 IoU；这里的 mAP@0.50 只表示各类都在同一个 τ = 0.50 下计算后再算术平均。真实 COCO 主指标 mAP@[.50:.95] 会在 .50 到 .95 十个 IoU 阈值上各算一次再平均，本站只有一个 τ 滑块，展示的是单阈值 VOC 全点教学版，不是官方榜单分数。</p>'
+      }
+    };
+    return notes[key] || null;
+  }
 
   var dialog = $('noteDialog');
   var lastNoteTrigger = null;
 
   function openNote(key) {
-    var note = NOTES[key];
+    var note = noteFor(key);
     if (!note || !dialog) { return; }
     $('noteEyebrow').textContent = note.eyebrow;
     $('noteTitle').textContent = note.title;
@@ -868,6 +931,98 @@
       first.focus();
     }
   });
+
+  /* ------------------------------------------------------ real data card */
+
+  var datasetDialog = $('datasetDialog');
+  var lastDatasetTrigger = null;
+
+  function datasetCardHtml() {
+    var ds = DATA || {};
+    var img = ACTIVE_IMAGE || {};
+    var res = lastResult || M.evaluate({ pred: DEFAULT.pred, tau: DEFAULT.tau, conf: DEFAULT.conf });
+    var counts = res.classes.map(function (c) {
+      return '<span><b>' + c.label + '</b> ' + c.gtCount + ' GT / ' + c.predictions.length + ' 预测</span>';
+    }).join('');
+    var imageId = img.id == null ? '—' : img.id;
+    var links = [
+      '<a href="https://cocodataset.org/#download" target="_blank" rel="noopener">COCO 数据集下载与许可</a>',
+      '<a href="https://cocodataset.org/#explore?id=' + encodeURIComponent(imageId) + '" target="_blank" rel="noopener">在 COCO 查看当前图像 #' + imageId + '</a>',
+      '<a href="https://pytorch.org/vision/stable/models/generated/torchvision.models.detection.fasterrcnn_resnet50_fpn_v2.html" target="_blank" rel="noopener">torchvision 模型与官方权重</a>'
+    ].join('');
+    return [
+      '<p class="ds-lead">这不是为教学编造的数字。这里直接使用 <b>COCO val2017 的真实图片与官方标注</b>，再用 <b>Faster R-CNN</b> 跑出真实预测；IoU、TP / FP / FN、PR、AP 和 mAP 都由这些结果现场计算。</p>',
+      '<div class="ds-stats">' +
+        '<div class="ds-stat"><b>' + (ds.imageCount || '—') + '</b><span>真实图像</span></div>' +
+        '<div class="ds-stat"><b>' + M.CLASSES.length + '</b><span>检测类别</span></div>' +
+        '<div class="ds-stat"><b>' + M.GT_COUNT + '</b><span>官方 GT</span></div>' +
+        '<div class="ds-stat"><b>' + M.PREDICTIONS.length + '</b><span>模型预测</span></div>' +
+      '</div>',
+      '<section class="ds-section"><h3>DATA / 数据从哪里来</h3><dl class="ds-kv">' +
+        '<div><dt>官方数据集</dt><dd>COCO val2017（验证集）：全量 5,000 张图像、36,781 个实例框、80 类。官方全量数字只在数据卡展示，不送入本站交互计算。</dd></div>' +
+        '<div><dt>固定切片</dt><dd>按 image_id 升序取前 <b>' + (ds.imageCount || 500) + '</b> 张图，保留 8 个常见类别（' + M.CLASSES.map(function (c) { return c.label; }).join('、') + '）。规则与分数、指标和模型表现无关；跳过 iscrowd=1 的 crowd 标注。</dd></div>' +
+        '<div><dt>真实模型</dt><dd>torchvision <code>fasterrcnn_resnet50_fpn_v2</code> 的官方 COCO 预训练权重，CPU 推理。每图最多 100 个候选；model score_thresh 0.05，NMS IoU 0.5，框坐标显示保留 0.1 像素、分数保留 0.01 概率单位。</dd></div>' +
+        '<div><dt>没有补数</dt><dd>不按指标挑图、不改分数、不补框。各图与各类的 GT 数、预测数可以不同：' + counts + '。</dd></div>' +
+        '<div><dt>当前示例</dt><dd>COCO val2017 图像 <b>#' + imageId + '</b>（' + (img.width || '—') + ' × ' + (img.height || '—') + ' px）。为便于看清两个框，示例从真实结果中优先挑选 IoU 约 0.55–0.75 的人 / 车目标；只用于取景，原始框与分数没有改动。</dd></div>' +
+        '<div><dt>可追溯</dt><dd>标注 <code>' + (ds.annotationFile || 'instances_val2017.json') + '</code>' + (ds.annotationSha256 ? ' · SHA-256 <code>' + ds.annotationSha256 + '</code>' : '') + (ds.weightsSha256 ? '<br>权重 SHA-256 <code>' + ds.weightsSha256 + '</code>' : '') + (ds.generatedAt ? '<br>切片生成于 ' + ds.generatedAt : '') + '</dd></div>' +
+      '</dl></section>',
+      '<section class="ds-section"><h3>READ / 读这些数字时记住</h3>' +
+        '<p>这是固定子集上的教学评估，不是 COCO 官方排行榜。IoU 运算与拖拽手柄在归一化网格中进行；真实照片只是等比例背景。IoU、τ、c 的因果链与原站一致：<b>移动框改 IoU；移动 τ 改整套命中与 AP；移动 c 只改当前工作点。</b></p>' +
+        '<p>AP 是 VOC 全点插值曲线下的面积，Recall 分母是当前类的实际 GT 数；mAP@0.50 是 8 类 AP 的算术平均。官方 COCO 主指标 mAP@[.50:.95] 会在 10 个 IoU 阈值上分别评估再平均，本站只有一个 τ 滑块，明确不冒用那个榜单口径。</p>' +
+      '</section>',
+      '<div class="ds-links">' + links + '</div>'
+    ].join('');
+  }
+
+  function openDataset() {
+    if (!datasetDialog) { return; }
+    $('datasetBody').innerHTML = datasetCardHtml();
+    if (typeof datasetDialog.showModal === 'function') {
+      if (!datasetDialog.open) { datasetDialog.showModal(); }
+    } else {
+      datasetDialog.setAttribute('open', '');
+    }
+    var close = $('datasetClose');
+    if (close) { close.focus(); }
+  }
+
+  if (datasetDialog) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dataset-open]'), function (btn) {
+      btn.addEventListener('click', function () {
+        lastDatasetTrigger = btn;
+        openDataset();
+      });
+    });
+    $('datasetClose').addEventListener('click', function () { datasetDialog.close(); });
+    datasetDialog.addEventListener('close', function () {
+      if (lastDatasetTrigger && document.contains(lastDatasetTrigger)) { lastDatasetTrigger.focus(); }
+    });
+    datasetDialog.addEventListener('click', function (evt) {
+      if (evt.target === datasetDialog) { datasetDialog.close(); }
+    });
+    datasetDialog.addEventListener('cancel', function (evt) {
+      evt.stopPropagation();
+    });
+    datasetDialog.addEventListener('keydown', function (evt) {
+      if (evt.key !== 'Tab') { return; }
+      var focusables = Array.prototype.slice.call(datasetDialog.querySelectorAll(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter(function (el) { return el.offsetParent !== null; });
+      if (!focusables.length) { return; }
+      var first = focusables[0];
+      var last = focusables[focusables.length - 1];
+      var active = document.activeElement;
+      if (evt.shiftKey) {
+        if (active === first || !datasetDialog.contains(active) || active === datasetDialog) {
+          evt.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !datasetDialog.contains(active) || active === datasetDialog) {
+        evt.preventDefault();
+        first.focus();
+      }
+    });
+  }
 
   /* --------------------------------------------------------- stage tabs */
 
@@ -927,6 +1082,7 @@
 
   function boot() {
     buildConfidenceStrip();
+    buildPRLegend();
     buildMapBars();
     bindConfidenceLens();
     setStage(1);

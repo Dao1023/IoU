@@ -2377,3 +2377,285 @@ input[type="range"]::-moz-range-thumb {
   .value-flash,
   .verdict-stamp.is-flipping { animation: none !important; }
 }
+
+/* ------------------------------------------------- real COCO data layer */
+
+.dataset-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid rgba(47, 125, 109, 0.38);
+  border-radius: 999px;
+  background: var(--hit-wash);
+  color: var(--hit-deep);
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+.dataset-pill:hover { border-color: var(--hit); background: #DFEBE3; }
+.dataset-pill:focus-visible { outline: 2px solid var(--hit); outline-offset: 2px; }
+.dataset-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--hit); flex: 0 0 auto; }
+.dataset-pill .ds-short { display: none; }
+
+button.teaching-tag { cursor: pointer; transition: background 140ms ease, border-color 140ms ease; }
+button.teaching-tag:focus-visible { outline: 2px solid var(--hit); outline-offset: 2px; }
+.teaching-tag--real { border-color: rgba(47, 125, 109, 0.48); background: var(--hit-wash); color: var(--hit-deep); }
+.teaching-tag--real:hover { border-color: var(--hit); background: #DFEBE3; }
+
+.canvas-photo { opacity: 0.58; filter: saturate(0.82) contrast(0.92); pointer-events: none; }
+.rail-subject #railSubjectName { font-size: 14px; font-weight: 600; color: var(--ink); letter-spacing: 0.01em; }
+.rail-source {
+  flex: 0 1 auto;
+  margin: 5px 0 0;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 8px;
+  line-height: 1.45;
+  letter-spacing: 0.015em;
+  color: var(--faint);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* Eight real classes: tighter distribution and average rows, without losing
+   the visible threshold, the active bar, or the legend. */
+.confidence-block { --conf-cat: 40px; --conf-count: 58px; --conf-gap: 4px; }
+.confidence-strip { gap: 1px; }
+.conf-row { min-height: 0; }
+.conf-cat small { display: none; }
+.conf-cat b { font-size: 10px; }
+.conf-track { min-height: 10px; }
+.conf-kept small { font-size: 8.5px; }
+.conf-kept b { font-size: 10.5px; }
+.confidence-plot { min-height: 58px; }
+
+.pr-legend {
+  flex: 0 1 184px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 8px;
+  font-size: 9.5px;
+  line-height: 1.25;
+  white-space: normal;
+}
+.pr-legend span { white-space: nowrap; }
+.pr-legend i { flex: 0 0 auto; width: 9px; }
+.curve-group path.is-muted { opacity: 0.32; stroke-width: 0.9; }
+
+.map-hero { gap: 8px; }
+.map-aside b { max-width: 194px; overflow: hidden; text-overflow: ellipsis; }
+.map-bars { gap: 1px; margin-top: 4px; padding: 2px 0; }
+.map-row { grid-template-columns: 73px 1fr 38px; gap: 6px; }
+.map-cat { font-size: 10.5px; gap: 3px; }
+.map-cat small {
+  display: inline-block;
+  width: 43px;
+  overflow: hidden;
+  font-size: 8px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+.map-track { height: 9px; }
+.map-val { font-size: 10.5px; }
+.map-conclusion { margin-top: 3px; padding-top: 4px; line-height: 1.4; }
+
+/* ------------------------------------------------------ dataset dialog */
+
+#datasetDialog {
+  width: min(680px, calc(100vw - 32px));
+  max-height: min(86vh, 720px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--ink);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 24px 70px -32px rgba(23, 35, 30, 0.55);
+  overflow: hidden;
+}
+#datasetDialog::backdrop { background: rgba(23, 35, 30, 0.34); }
+.dataset-sheet { display: flex; flex-direction: column; max-height: inherit; }
+.dataset-sheet #datasetTitle {
+  margin: 7px 18px 0;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.dataset-body {
+  overflow: auto;
+  padding: 8px 18px 16px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ink-soft);
+}
+.ds-lead { margin: 0; }
+.ds-lead b { color: var(--ink); font-weight: 600; }
+.ds-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 11px 0 12px;
+}
+.ds-stat {
+  min-width: 0;
+  padding: 7px 9px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(242, 238, 228, 0.55);
+}
+.ds-stat b {
+  display: block;
+  font-family: var(--mono);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.ds-stat span { display: block; margin-top: 2px; font-size: 10px; line-height: 1.3; color: var(--muted); white-space: nowrap; }
+.ds-chain {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 5px;
+  margin: 9px 0 11px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+.ds-chain span {
+  padding: 2px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: rgba(252, 249, 242, 0.78);
+  white-space: nowrap;
+}
+.ds-chain i { font-style: normal; color: var(--faint); }
+.ds-section { margin-top: 11px; }
+.ds-section h3 {
+  margin: 0 0 3px;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.ds-section p { margin: 0; }
+.ds-section p + p { margin-top: 3px; }
+.ds-kv {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 2px 10px;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.ds-kv dt { color: var(--faint); }
+.ds-kv dd { margin: 0; color: var(--ink-soft); overflow-wrap: anywhere; }
+.ds-kv code, .ds-hash {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.ds-hash { display: block; padding: 4px 7px; margin-top: 3px; border-left: 2px solid var(--line-strong); background: rgba(242, 238, 228, 0.55); line-height: 1.5; }
+.ds-note {
+  margin-top: 9px;
+  padding: 7px 9px;
+  border-left: 2px solid var(--hit);
+  border-radius: 0 4px 4px 0;
+  background: var(--hit-wash);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--hit-deep);
+}
+.dataset-body a { color: var(--hit-deep); text-decoration: underline; text-underline-offset: 2px; }
+
+@media (max-width: 1199px) {
+  .dataset-pill { min-height: 36px; padding: 0 8px; gap: 5px; font-size: 9.5px; }
+  .dataset-pill .ds-long { display: none; }
+  .dataset-pill .ds-short { display: inline; }
+  .topbar-tools { gap: 6px; }
+  .rail-source { display: none; }
+  .confidence-block { --conf-cat: 48px; --conf-count: 64px; --conf-gap: 6px; }
+  .confidence-strip { gap: 3px; }
+  .conf-cat small { display: none; }
+  .conf-cat b { font-size: 12px; }
+  .conf-kept b { font-size: 14px; }
+  .conf-kept small { font-size: 10px; }
+  .map-bars { gap: 4px; margin-top: 10px; padding: 5px 0 8px; }
+  .map-row { grid-template-columns: 78px 1fr 48px; gap: 9px; }
+  .map-cat { font-size: 12px; }
+  .map-cat small { width: 47px; font-size: 9px; }
+  .map-track { height: 12px; }
+  .map-val { font-size: 13px; }
+  .map-aside b { max-width: 210px; }
+}
+
+@media (max-width: 480px) {
+  .dataset-sheet #datasetTitle { margin-left: 14px; margin-right: 14px; font-size: 18px; }
+  .dataset-body { padding: 7px 14px 13px; font-size: 12px; }
+  .ds-stats { grid-template-columns: repeat(2, 1fr); }
+  .ds-kv { grid-template-columns: 70px minmax(0, 1fr); font-size: 11px; }
+  .ds-chain { font-size: 9px; }
+}
+
+@media (max-width: 360px) {
+  .brand-copy small { display: none; }
+  .dataset-pill { padding: 0 6px; }
+  .reset-btn { padding: 0 8px; min-height: 36px; }
+  .confidence-head { flex-wrap: wrap; gap: 1px 8px; }
+  .confidence-counts { white-space: normal; }
+  .confidence-block { --conf-cat: 44px; --conf-count: 60px; --conf-gap: 4px; }
+}
+
+/* Dataset dialog: rows are grouped in <div> so each dt/dd pair shares the grid. */
+.ds-kv > div { display: contents; }
+.ds-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.ds-links a { white-space: nowrap; }
+
+/* Common short laptops (1366×768 / 1280×800): keep the active confidence
+   row legible and free space for the PR plot without squeezing the verdict. */
+@media (min-width: 1200px) and (max-height: 850px) {
+  .gate-track { height: 46px; flex: 0 0 46px; }
+  .gate-bar { top: 16px; height: 11px; }
+  .gate-marker--tau { top: 14px; height: 22px; }
+  .gate-marker--iou { top: 15px; height: 18px; }
+  .confidence-strip { justify-content: center; }
+  .conf-row:not(.is-current) { display: none; }
+  .conf-row.is-current { flex: 0 1 48px; min-height: 32px; }
+  .conf-bar { max-height: none; }
+  .conf-track { min-height: 22px; }
+  .pr-top { flex-wrap: nowrap; }
+  .pr-caption { order: initial; flex: 1 1 auto; padding-top: 0; font-size: 8.5px; line-height: 1.35; white-space: normal; }
+  .pr-body { gap: 5px; padding-top: 6px; }
+  .pr-plot { margin: 5px 10px 25px 44px; }
+  .pr-axis--x { display: none; }
+  .pr-tick--x0, .pr-tick--xmid, .pr-tick--x1 { bottom: -16px; }
+}
+
+@media (min-width: 1200px) and (max-width: 1399px) {
+  .pr-legend { display: none; }
+}
+@media (max-width: 1399px) {
+  .confidence-counts .cc-class { display: none; }
+}

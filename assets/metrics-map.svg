@@ -72,7 +72,7 @@
     <text x="654" y="222" class="mono micro">03 / ACCOUNT</text>
     <text x="640" y="275" class="serif card-title">三本账</text>
     <text x="640" y="305" class="mono formula">TP · FP · FN</text>
-    <text x="640" y="334" class="sans note">一对一匹配，每类 30 个真值。</text>
+    <text x="640" y="334" class="sans note">同图同类一对一匹配；真实数据中每类 GT 数不同。</text>
   </g>
   <!-- 04 scorecard -->
   <g>
@@ -133,8 +133,8 @@
     <rect x="80" y="466" width="4" height="38" fill="#C99A2E"/>
     <text x="94" y="482" class="mono micro">08 / MEAN</text>
     <text x="80" y="535" class="serif card-title">mAP</text>
-    <text x="80" y="565" class="mono formula">mAP = mean(AP₁…AP₄)</text>
-    <text x="80" y="594" class="sans note">四类平均；τ 越严，分数通常越低。</text>
+    <text x="80" y="565" class="mono formula">mAP = mean(AP₁…AP₈)</text>
+    <text x="80" y="594" class="sans note">八类平均；τ 越严，分数通常越低。</text>
   </g>
 
   <!-- Row 2 arrows, pointing left -->
